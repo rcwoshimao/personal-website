@@ -177,7 +177,7 @@ const HomeTerminal = () => {
           )}
 
           {stage >= 6 && (
-            <SymbolBox className="tile tile-wide" accent={BOX_ACCENTS[5]} title={<h2 className="pbox-title">contributions</h2>}>
+            <SymbolBox className="tile tile-wide tile-contrib" accent={BOX_ACCENTS[5]} title={<h2 className="pbox-title">contributions</h2>}>
               {contrib ? (
                 <>
                   <div className="ide-line contrib-total">

@@ -28,13 +28,18 @@ export const ask = (question, choices, answer) => ({ lines: [], ask: { question,
 export const toResult = (result) => (Array.isArray(result) ? { lines: result, error: false } : { lines: [], error: false, ...result });
 
 const ART_PORTFOLIO = 'https://rcwoshimao.xyz/';
+const BLOG = 'https://two-grains-of-salt.vercel.app/';
+
+const openTab = (url) => {
+  const tab = window.open(url, '_blank');
+  if (tab) tab.opener = null;
+};
 
 // Opened after the banner prints. Browsers may block a tab opened this late after the
 // key press; the printed link is the fallback.
-const openPortfolio = () => {
-  const tab = window.open(ART_PORTFOLIO, '_blank');
-  if (tab) tab.opener = null;
-};
+const openPortfolio = () => openTab(ART_PORTFOLIO);
+
+const termLink = (url) => <a className="term-link" href={url} target="_blank" rel="noopener noreferrer">{url}</a>;
 
 const ACCESS_DENIED = [
   'Exception in thread "main" java.lang.SecurityException: access denied',
@@ -71,6 +76,7 @@ const CD_TARGETS = {
 const FILES = new Set([
   'home.exe',
   'blog.md',
+  ...['ucsd-courses.md', 'tech-resources.md'].flatMap((file) => [file, `misc/${file}`]),
   ...projectsData.flatMap(({ name }) => [`${tagSlug(name)}.exe`, `projects/${tagSlug(name)}.exe`]),
 ]);
 
@@ -108,10 +114,21 @@ export const COMMANDS = {
           lines: [
             ...HIGH_ENERGY,
             '',
-            <>opening <a className="term-link" href={ART_PORTFOLIO} target="_blank" rel="noopener noreferrer">{ART_PORTFOLIO}</a> ...</>,
+            <>opening {termLink(ART_PORTFOLIO)} ...</>,
           ],
           after: openPortfolio,
         };
+      }),
+  },
+
+  BLOG: {
+    description: 'open my blog (asks first)',
+    run: () =>
+      ask(`open ${new URL(BLOG).host} in a new tab?`, ['y', 'n'], (choice) => {
+        if (choice === 'n') return ['ok, staying here. type BLOG if you change your mind'];
+        // Opened right away, while the answer still counts as a click/key press, so it isn't blocked
+        openTab(BLOG);
+        return [<>opening {termLink(BLOG)} ...</>];
       }),
   },
 

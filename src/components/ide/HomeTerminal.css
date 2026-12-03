@@ -33,6 +33,12 @@
 /* Yiyi's box: on its own row, sized to her portrait like a framed photo */
 .tile-yiyi { justify-self: start; width: min(100%, 360px); }
 
+/* Contributions box: as wide as the graph, no empty space on its right */
+.tile-contrib { justify-self: start; max-width: 100%; }
+
+/* The long dashed borders would otherwise stretch the box; let them follow the graph's width instead */
+.tile-contrib .pbox-edge { width: 0; min-width: 100%; }
+
 .contrib-total { margin-bottom: 10px; color: var(--text); }
 .contrib-error { color: var(--error); }
 

@@ -3,7 +3,7 @@ import { useState } from 'react';
 import './theme.css';
 import SidebarResizer, { SIDEBAR_DEFAULT } from './SidebarResizer';
 import {
-  VscHome, VscFolder, VscBook, VscClose, VscSourceControl,
+  VscHome, VscFolder, VscBook, VscMarkdown, VscClose, VscSourceControl,
   VscRepo, VscChevronRight, VscFileCode, VscMenu,
   VscArrowLeft, VscArrowRight, VscChevronDown, VscError, VscWarning, VscGlobe,
   VscLayout, VscLayoutSidebarLeft, VscLayoutPanel, VscLayoutSidebarRight,
@@ -14,7 +14,9 @@ import { ShellContext } from './shellContext';
 import HomeTerminal from './HomeTerminal';
 import ProjectsTerminal from './ProjectsTerminal';
 import MiscTerminal from './MiscTerminal';
+import { CoursesTerminal, ResourcesTerminal } from './MiscPages';
 import { tagSlug } from './tags';
+import { FONT, fontVars } from './fonts';
 import { projectsData } from '../../personal-data';
 import './IdeLayout.css';
 
@@ -30,7 +32,12 @@ const TREE = {
         id: `projects/${tagSlug(name)}`, label: `${tagSlug(name)}.exe`, href: link,
       })),
     },
-    { id: 'misc', label: 'misc/', icon: VscFolder, page: true, children: [] },
+    {
+      id: 'misc', label: 'misc/', icon: VscFolder, page: true, children: [
+        { id: 'misc/ucsd-courses', label: 'ucsd-courses.md', icon: VscMarkdown, page: true },
+        { id: 'misc/tech-resources', label: 'tech-resources.md', icon: VscMarkdown, page: true },
+      ],
+    },
     { id: 'blog', label: 'blog.md', icon: VscBook, page: true },
   ],
 };
@@ -137,7 +144,7 @@ const IdeLayout = () => {
   };
 
   return (
-    <div className="ide" style={{ '--sidebar-width': `${sidebarWidth}px` }}>
+    <div className="ide" style={{ '--sidebar-width': `${sidebarWidth}px`, ...fontVars(FONT) }}>
       {/* Decorative VS Code title bar; nothing here is interactive */}
       <header className="ide-titlebar" aria-hidden="true">
         <div className="ide-titlebar-center">
@@ -212,6 +219,13 @@ const IdeLayout = () => {
                   <ProjectsTerminal />
                 ) : active === 'misc' ? (
                   <MiscTerminal />
+                ) : active === 'misc/ucsd-courses' ? (
+                  <CoursesTerminal />
+                ) : active === 'misc/tech-resources' ? (
+                  <ResourcesTerminal />
+                ) : active === 'blog' ? (
+                  // The blog lives on its own site: ask before opening it
+                  <ShellInput key={active} path={active} initial="blog" />
                 ) : (
                   <ShellInput key={active} path={active} />
                 )}

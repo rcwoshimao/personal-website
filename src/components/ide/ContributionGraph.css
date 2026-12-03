@@ -1,0 +1,57 @@
+/* Scrolls sideways when the screen is too narrow for a year of weeks */
+/* Graph and legend share a width, so the legend lines up with the last week like on GitHub */
+.cg-inner { width: max-content; }
+
+/* Column 1 holds day names, then one column per week; row 1 holds month names, then Sunday to Saturday.
+   1.5x GitHub's sizes (10px squares, 3px gaps) */
+.cg {
+  --cell: 15px;
+  --gap: 4.5px;
+  overflow-x: auto;
+}
+
+.cg-grid {
+  display: grid;
+  grid-template-columns: auto repeat(var(--weeks), var(--cell));
+  grid-template-rows: auto repeat(7, var(--cell));
+  gap: var(--gap);
+  font-size: 14px;
+  color: var(--muted);
+}
+
+/* Labels overflow their narrow column instead of widening it */
+.cg-month { grid-row: 1; width: 0; white-space: nowrap; margin-bottom: 4px; line-height: 1; }
+.cg-day { grid-column: 1; align-self: center; padding-right: 1ch; line-height: 1; }
+
+.cg-cell {
+  width: var(--cell);
+  height: var(--cell);
+  border-radius: 3px;
+  outline: 1px solid rgba(255, 255, 255, 0.05);
+  outline-offset: -1px;
+  background: var(--heat-0);
+  animation: fade-up 0.3s ease both;
+}
+
+.cg-cell[data-level='1'] { background: var(--heat-1); }
+.cg-cell[data-level='2'] { background: var(--heat-2); }
+.cg-cell[data-level='3'] { background: var(--heat-3); }
+.cg-cell[data-level='4'] { background: var(--heat-4); }
+
+.cg-legend {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--gap);
+  margin-top: 10px;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.cg-legend .cg-cell { animation: none; }
+.cg-legend > span:first-child { margin-right: 0.5ch; }
+.cg-legend > span:last-child { margin-left: 0.5ch; }
+
+@media (prefers-reduced-motion: reduce) {
+  .cg-cell { animation: none; }
+}

@@ -339,3 +339,21 @@ export const courses = [
   }, */
 
 ]
+// Learning resources I recommend, grouped by topic (misc/tech-resources.md)
+export const techResources = [
+  {
+    topic: "Interview Preparation",
+    items: [
+      { name: "Neetcode", href: "https://neetcode.io/", note: "Great structured LeetCode guide with video explanations." },
+      { name: "CodePath's Technical Interview Prep", href: "https://www.codepath.org/courses/technical-interview-prep", note: "A structured course with mentorship." },
+    ],
+  },
+  {
+    topic: "Web & Mobile Development",
+    items: [
+      { name: "FreeCodeCamp", href: "https://www.freecodecamp.org/", note: "Self-paced courses on web development and data analysis." },
+      { name: "Backend Roadmap", href: "https://roadmap.sh/backend", note: "A self-guided learning path for backend development." },
+      { name: "CodePath Web Dev Course", href: "https://www.codepath.org/courses/web-development", note: "Hands-on course with project-building experience." },
+    ],
+  },
+];

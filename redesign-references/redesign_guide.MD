@@ -49,8 +49,9 @@ Dither shader https://ui.aceternity.com/components/dither-shader
     - https://fonts.google.com/specimen/Bytesized?query=mono&lang=en_Latn&categoryFilters=Appearance:%2FMonospace%2FMonospace&preview.script=Latn&preview.lang=en_Latn
     - https://fonts.google.com/specimen/VT323?query=mono&lang=en_Latn&categoryFilters=Appearance:%2FMonospace%2FMonospace&preview.script=Latn&preview.lang=en_Latn
 - https://www.1001fonts.com/monospaced-fonts.html
-
-
+- MICR encoding font: https://www.1001fonts.com/micr-encoding-font.html
+- Block Craft Font: https://www.1001fonts.com/block-craft-font.html 
+- Monospace Font Family: https://www.1001fonts.com/monospace-font.html 
 
  
 # My idea
@@ -67,5 +68,14 @@ Dither shader https://ui.aceternity.com/components/dither-shader
     - https://boxes.thomasjensen.com/box-designs.html
     - vs code?
     - https://www.reddit.com/r/unixporn/s/UGBuZkaKkh 
-    - https://ascii-motion.app/
+    - https://ascii-motion.app/ 
 
+
+
+# Ascii arts 
+Star: https://www.ascii-magic.com/ascii/rotating-star
+Rotating earth: https://www.ascii-magic.com/ascii/earth-rotating
+Spiral Galaxy: https://www.ascii-magic.com/ascii/spiral-galaxy
+Campire: https://www.ascii-magic.com/ascii/campfire 
+Hilbert Curve: https://www.ascii-magic.com/ascii/hilbert-curve
+Manderboilt zoom: https://www.ascii-magic.com/ascii/mandelbrot-zoom

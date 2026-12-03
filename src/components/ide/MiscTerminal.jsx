@@ -6,6 +6,7 @@ import ShellInput from './ShellInput';
 import SymbolBox, { BOX_ACCENTS } from './SymbolBox';
 import PrintLines from './PrintLines';
 import { MONKEYTYPE_USER, MONKEYTYPE_URL, fetchMonkeytype, bestsFor, formatHours } from './monkeytype';
+import { fetchSteam, formatPlaytime, formatLastPlayed } from './steam';
 import './MiscTerminal.css';
 
 const COMMAND = `./monkeytype.exe --user ${MONKEYTYPE_USER}`;
@@ -43,14 +44,57 @@ const bestLines = (bests, unit) =>
     </span>
   ));
 
-// Boxes print in order: summary, time, words, then the prompt
-const LAST_STAGE = 3;
+// One game per line: store banner, then name, hours, last played and achievements beside it
+const gameLines = (games) =>
+  games.map(({ name, image, url, total, lastPlayed, achievements }) => (
+    <a className="steam-game" href={url} target="_blank" rel="noopener noreferrer">
+      <img className="steam-cover" src={image} alt="" loading="lazy" onError={(e) => { e.currentTarget.style.visibility = 'hidden'; }} />
+      <span className="steam-info">
+        <span className="steam-name">{name}</span>
+        <span><span className="tile-key">played</span> {formatPlaytime(total)}</span>
+        {lastPlayed && <span><span className="tile-key">last</span> {formatLastPlayed(lastPlayed)}</span>}
+        {achievements && <span><span className="tile-key">achieved</span> {achievements.done}/{achievements.total}</span>}
+      </span>
+    </a>
+  ));
+
+// Online status first, the profile link last
+const recentLines = ({ status, playing, recent, profile }) => [
+  <>
+    <span className={`steam-dot ${status === 'offline' ? '' : 'is-on'}`} aria-hidden="true">●</span>{' '}
+    {playing ? <>playing <span className="steam-now">{playing}</span></> : status}
+  </>,
+  ...gameLines(recent),
+  <a className="term-link" href={profile} target="_blank" rel="noopener noreferrer">→ steam profile</a>,
+];
+
+const STEAM_ERROR = [<span className="mt-error">steam: could not load games, try again later</span>];
+
+// Boxes print in order: summary, time, words, most played, recently played, favorites, then the prompt
+const LAST_STAGE = 6;
+
+// A steam box: its lines once loaded, the error, or a loading line until then.
+// `grid` lays the games out as cards side by side instead of one per line.
+const SteamBox = ({ title, accent, steam, failed, lines, animate, onProgress, grid = false }) => (
+  <SymbolBox className={`tile ${grid ? 'tile-wide' : ''}`} accent={accent} footer="steam" title={<h2 className="pbox-title">{title}</h2>}>
+    {steam ? (
+      <PrintLines lines={lines(steam)} interval={grid ? 60 : 120} animate={animate} onProgress={onProgress}
+        className={grid ? 'steam-grid' : ''} lineClassName={grid ? 'steam-cell' : 'ide-line'} />
+    ) : failed ? (
+      <PrintLines lines={STEAM_ERROR} animate={animate} onProgress={onProgress} />
+    ) : (
+      <div className="ide-line"><span className="boot-status">[..]</span> fetching games from steam</div>
+    )}
+  </SymbolBox>
+);
 
 const MiscTerminal = () => {
   const skip = usePlayOnce('misc');
   const [typed, setTyped] = useState(skip ? COMMAND.length : 0);
   const [data, setData] = useState(null);
   const [failed, setFailed] = useState(false);
+  const [steam, setSteam] = useState(null);
+  const [steamFailed, setSteamFailed] = useState(false);
   const [stage, setStage] = useState(0);
   const [printed, setPrinted] = useState(0);
   const typing = typed < COMMAND.length;
@@ -73,6 +117,9 @@ const MiscTerminal = () => {
     fetchMonkeytype()
       .then((d) => live && setData(d))
       .catch(() => live && setFailed(true));
+    fetchSteam()
+      .then((d) => live && setSteam(d))
+      .catch(() => live && setSteamFailed(true));
     return () => { live = false; };
   }, []);
 
@@ -82,7 +129,7 @@ const MiscTerminal = () => {
   const endRef = useRef(null);
   useEffect(() => {
     scrollTerminalToBottom(endRef.current);
-  }, [typed, ready, failed, stage, printed]);
+  }, [typed, ready, failed, stage, printed, steam, steamFailed]);
 
   const status = typing ? undefined : failed ? 'error' : ready ? 'ok' : undefined;
 
@@ -116,6 +163,21 @@ const MiscTerminal = () => {
             <SymbolBox className="tile" accent={BOX_ACCENTS[5]} footer="english" title={<h2 className="pbox-title">words</h2>}>
               <PrintLines lines={bestLines(bestsFor(data.personalBests?.words), 'w')} interval={120} animate={!skip} onProgress={advance(2)} />
             </SymbolBox>
+          )}
+
+          {shownStage >= 3 && (
+            <SteamBox title="most played" accent={BOX_ACCENTS[0]} steam={steam} failed={steamFailed}
+              lines={(s) => gameLines(s.top)} animate={!skip} onProgress={advance(3)} />
+          )}
+
+          {shownStage >= 4 && (
+            <SteamBox title="recently played" accent={BOX_ACCENTS[1]} steam={steam} failed={steamFailed}
+              lines={recentLines} animate={!skip} onProgress={advance(4)} />
+          )}
+
+          {shownStage >= 5 && (
+            <SteamBox title="favorites" accent={BOX_ACCENTS[2]} steam={steam} failed={steamFailed} grid
+              lines={(s) => gameLines(s.favorites ?? [])} animate={!skip} onProgress={advance(5)} />
           )}
         </div>
       )}

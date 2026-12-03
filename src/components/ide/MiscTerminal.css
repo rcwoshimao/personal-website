@@ -12,7 +12,8 @@
   gap: 1.5ch;
 }
 
-.mt-mode { width: 4ch; color: var(--accent); }
+.mt-row > * { white-space: nowrap; }
+.mt-mode { min-width: 4ch; color: var(--accent); }
 
 .mt-bar {
   flex: 1;
@@ -28,10 +29,71 @@
   animation: mt-grow 0.6s ease both;
 }
 
-.mt-wpm { width: 7ch; text-align: right; color: var(--text-bright); }
-.mt-acc { width: 4ch; text-align: right; color: var(--muted); }
+.mt-wpm { min-width: 7ch; text-align: right; color: var(--text-bright); }
+.mt-acc { min-width: 4ch; text-align: right; color: var(--muted); }
 
 .mt-error { color: var(--error); }
+
+/* Steam: status dot, then one row per game, banner beside its details */
+.steam-dot { color: var(--muted); }
+.steam-dot.is-on { color: var(--accent); }
+.steam-now { color: var(--text-bright); }
+
+.steam-game {
+  display: flex;
+  align-items: center;
+  gap: 1.5ch;
+  margin: 6px 0;
+  color: var(--text);
+  text-decoration: none;
+}
+
+/* Store banners are 460x215 */
+.steam-cover {
+  width: 150px;
+  aspect-ratio: 460 / 215;
+  flex-shrink: 0;
+  object-fit: cover;
+  border-radius: 3px;
+  background: var(--border);
+}
+
+.steam-info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.4;
+}
+
+.steam-info .tile-key { width: 9ch; } /* fits "achieved" */
+
+.steam-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-bright);
+}
+
+/* Favorites: cards with the banner on top, as many per row as fit */
+.steam-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 14px 2ch;
+  margin: 4px 0;
+}
+
+.steam-cell .steam-game {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  margin: 0;
+}
+
+.steam-cell .steam-cover { width: 100%; }
+.steam-cell .steam-info > * { white-space: nowrap; }
+
+.steam-game:hover .steam-name,
+.steam-game:focus-visible .steam-name { text-decoration: underline; }
 
 @keyframes mt-grow {
   from { width: 0; }

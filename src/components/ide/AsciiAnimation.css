@@ -1,0 +1,6 @@
+.ascii-anim {
+  display: block;
+  width: 100%;
+  height: auto;
+  color: var(--text); /* ink for characters a piece leaves uncolored */
+}

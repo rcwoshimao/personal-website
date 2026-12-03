@@ -3,50 +3,89 @@ import { VscError } from 'react-icons/vsc';
 import Prompt from './Prompt';
 import PrintLines from './PrintLines';
 import { runCommand, toResult } from './commands';
+import { pastCommands, remember } from './commandHistory';
 import { ShellContext } from './shellContext';
 import { scrollTerminalToBottom } from './terminalScroll';
+import { prefersReducedMotion } from './usePlayOnce';
 
 const MAX_INPUT = 100;
 
+// Typing speed for a command that types itself (`initial`), and for a question rolling out
+const TYPE_MS = 60;
+const ROLL_MS = 20;
+
 // A command's question, e.g. "are you a recruiter? y n". Before it's answered the choices are
 // buttons with the selected one highlighted; afterwards it shows the picked choice.
-const Question = ({ question, choices, picked, selected, status, onPick }) => (
-  <div className="ide-line ide-prompt-line">
-    {status === 'error' && <VscError className="ide-deco is-error" aria-label="failed" />}
-    {question}{' '}
-    {picked ? (
-      <span className="shell-picked">{picked}</span>
-    ) : (
-      choices.map((choice, i) => (
-        <button
-          key={choice}
-          type="button"
-          tabIndex={-1}
-          className={`shell-choice ${i === selected ? 'is-selected' : ''}`}
-          onClick={() => onPick(choice)}
-        >
-          {choice}
-        </button>
-      ))
-    )}
-  </div>
-);
+// `rollOut` types the question out a letter at a time, showing the choices once it's done.
+const Question = ({ question, choices, picked, selected, status, onPick, rollOut = false }) => {
+  const [shown, setShown] = useState(rollOut ? 0 : question.length);
+  useEffect(() => {
+    if (shown >= question.length) return;
+    const timer = setTimeout(() => setShown(shown + 1), ROLL_MS);
+    return () => clearTimeout(timer);
+  }, [shown, question]);
+  const done = shown >= question.length;
+
+  return (
+    <div className="ide-line ide-prompt-line">
+      {status === 'error' && <VscError className="ide-deco is-error" aria-label="failed" />}
+      {question.slice(0, shown)}{done && ' '}
+      {picked ? (
+        <span className="shell-picked">{picked}</span>
+      ) : (
+        done && choices.map((choice, i) => (
+          <button
+            key={choice}
+            type="button"
+            tabIndex={-1}
+            className={`shell-choice ${i === selected ? 'is-selected' : ''}`}
+            onClick={() => onPick(choice)}
+          >
+            {choice}
+          </button>
+        ))
+      )}
+    </div>
+  );
+};
 
 // The live prompt at the bottom of a terminal. Typed text is shown inside the
 // prompt line; the real <input> is invisible and only captures keystrokes.
-// Touch devices get a static prompt (they will use tappable suggestions instead).
-const ShellInput = ({ path }) => {
+// Touch devices get a static prompt (they will use tappable suggestions instead), but can still
+// tap a question's choices. `initial` is a command that types itself out on arrival, then runs.
+const ShellInput = ({ path, initial }) => {
   const shell = useContext(ShellContext);
   const [isTouch] = useState(() => window.matchMedia('(pointer: coarse)').matches);
+  const [animate] = useState(() => !prefersReducedMotion());
   const [value, setValue] = useState('');
-  const [history, setHistory] = useState([]);
+  // How much of `initial` has typed itself so far; without animation it runs straight away
+  const [autoTyped, setAutoTyped] = useState(initial && animate ? 0 : (initial ?? '').length);
+  const autoTyping = !!initial && autoTyped < initial.length;
+  const [history, setHistory] = useState(() =>
+    initial && !animate ? [{ input: initial, result: runCommand(initial, shell) }] : []
+  );
   const [selected, setSelected] = useState(0);
+  // Position in pastCommands() while browsing with the arrow keys (null when not), and the
+  // half-typed command to return to
+  const [browsing, setBrowsing] = useState(null);
+  const [draft, setDraft] = useState('');
   const inputRef = useRef(null);
 
   // Ready to type on arrival, without jumping the page down to the prompt
   useEffect(() => {
     inputRef.current?.focus({ preventScroll: true });
   }, []);
+
+  // Type `initial` a letter at a time, then run it as if Enter was pressed
+  useEffect(() => {
+    if (!autoTyping) return;
+    const timer = setTimeout(() => {
+      const next = autoTyped + 1;
+      setAutoTyped(next);
+      if (next === initial.length) setHistory([{ input: initial, result: runCommand(initial, shell) }]);
+    }, autoTyped === 0 ? 300 : TYPE_MS);
+    return () => clearTimeout(timer);
+  }, [autoTyped, autoTyping]);
 
   // Keep the live prompt in view as output piles up
   useEffect(() => {
@@ -88,13 +127,37 @@ const ShellInput = ({ path }) => {
     }
   };
 
+  // Up / Down step through earlier commands, like a real shell. Going below the newest one
+  // brings back whatever was being typed before browsing started.
+  const browseHistory = (e) => {
+    const past = pastCommands();
+    if (!past.length) return;
+    e.preventDefault(); // keep the caret where it is
+    if (e.key === 'ArrowUp') {
+      const i = browsing === null ? past.length - 1 : Math.max(0, browsing - 1);
+      if (browsing === null) setDraft(value);
+      setBrowsing(i);
+      setValue(past[i]);
+    } else if (browsing !== null) {
+      const i = browsing + 1;
+      setBrowsing(i < past.length ? i : null);
+      setValue(i < past.length ? past[i] : draft);
+    }
+  };
+
   const handleKeyDown = (e) => {
+    if (autoTyping) return e.preventDefault(); // the prompt is busy typing itself
     if (pending) return handleAnswerKey(e);
+    if (e.key === 'ArrowUp' || e.key === 'ArrowDown') return browseHistory(e);
     if (e.key !== 'Enter') return;
     const command = value.trim();
+    if (command) remember(command);
     setHistory([...history, { input: value, result: command ? runCommand(command, shell) : null }]);
     setValue('');
+    setBrowsing(null);
   };
+
+  const autoPrompt = autoTyping && <Prompt path={path}>{initial.slice(0, autoTyped)}</Prompt>;
 
   return (
     <>
@@ -121,11 +184,13 @@ const ShellInput = ({ path }) => {
       ))}
 
       {isTouch ? (
-        <Prompt path={path} />
+        autoTyping ? autoPrompt : pending ? <Question {...pending} selected={selected} onPick={answer} rollOut={animate} /> : <Prompt path={path} />
       ) : (
         <label className="shell-input">
-          {pending ? (
-            <Question {...pending} selected={selected} onPick={answer} />
+          {autoTyping ? (
+            autoPrompt
+          ) : pending ? (
+            <Question {...pending} selected={selected} onPick={answer} rollOut={animate} />
           ) : (
             <Prompt path={path}>{value}</Prompt>
           )}
@@ -133,7 +198,11 @@ const ShellInput = ({ path }) => {
             ref={inputRef}
             className="shell-field"
             value={value}
-            onChange={(e) => !pending && setValue(e.target.value)}
+            onChange={(e) => {
+              if (pending || autoTyping) return;
+              setValue(e.target.value);
+              setBrowsing(null); // editing a recalled command makes it the new draft
+            }}
             onKeyDown={handleKeyDown}
             maxLength={MAX_INPUT}
             autoComplete="off"
