@@ -4,16 +4,18 @@ import tensorflow from "./assets/tensorflow.png";
 
 import myNewsWire_thumbnail from "./assets/projectThumbnails/mynewswirethumbnail.jpg"; 
 import RSDB_thumbnail from "./assets/projectThumbnails/RSDB.png"; 
-import cse20_thumbnail from "./assets/projectThumbnails/cse20thumbnail.gif"; 
+import cse20_thumbnail from "./assets/projectThumbnails/cse20thumbnail.webp"; 
 import cogs107a_thumbnail from "./assets/projectThumbnails/cogs107Athumbnail.gif";
-import cse150b_thumbnail from "./assets/projectThumbnails/cse150bthumbnail.jpg"; 
-import howTheyVibe_thumbnail from "./assets/projectThumbnails/howTheyVibe_thumbnail.gif"; 
-import outageAnalysis_thumbnail from "./assets/projectThumbnails/outageAnalysis_thumbnail.gif"; 
-import mit_1402_thumbnail from "./assets/projectThumbnails/mit_1402_thumbnail.png"; 
-import agntcity_thumbnail from "./assets/projectThumbnails/agntcity_thumbnail.gif"; 
-import solarify_thumbnail from "./assets/projectThumbnails/solarify_thumbnail.gif"; 
-import candles_thumbnail from "./assets/projectThumbnails/candles_thumbnail.gif"; 
-import digitalYearbook_thumbnail from "./assets/projectThumbnails/digital_yearbook_thumbnail.gif"; 
+import cse150b_thumbnail from "./assets/projectThumbnails/cse150bthumbnail.webp"; 
+import howTheyVibe_thumbnail from "./assets/projectThumbnails/howTheyVibe_thumbnail.webp"; 
+import outageAnalysis_thumbnail from "./assets/projectThumbnails/outageAnalysis_thumbnail.webp"; 
+import mit_1402_thumbnail from "./assets/projectThumbnails/mit_1402_thumbnail.webp"; 
+import agntcity_thumbnail from "./assets/projectThumbnails/agntcity_thumbnail.webp"; 
+import solarify_thumbnail from "./assets/projectThumbnails/solarify_thumbnail.webp"; 
+import candles_thumbnail from "./assets/projectThumbnails/candles_thumbnail.webp"; 
+import digitalYearbook_thumbnail from "./assets/projectThumbnails/digital_yearbook_thumbnail.webp"; 
+import groundControl_thumbnail from "./assets/projectThumbnails/groundControl_thumbnail.webp";
+import toyHarness_thumbnail from "./assets/projectThumbnails/toyHarness_thumbnail.webp";
 
 export {pfp}; 
 
@@ -113,6 +115,22 @@ export const design_stack = [
 
 export const projectsData = [
   {
+    image: groundControl_thumbnail,
+    name: "Ground Control",
+    shortDescription: "Winner of First place @ HackWashU 2026",
+    link: "https://devpost.com/software/ground-control-qdsam7",
+    keywords: ["Hackathon", "Full Stack", "ML"],
+    time: "FA 2026"
+  },
+  {
+    image: toyHarness_thumbnail,
+    name: "Toy Harness",
+    shortDescription: "Learning harness engineering by building a mini Claude Code",
+    link: "https://github.com/rcwoshimao/toy-harness",
+    keywords: ["ML"],
+    time: "FA 2026"
+  },
+  {
     image: digitalYearbook_thumbnail,
     name: "Digital Yearbook",
     shortDescription: "A digital yearbook where friends sign your pages with a freehand canvas, stickers, and photos, then browse them in an interactive flipbook or export as a PDF.",
@@ -210,7 +228,7 @@ export const projectsData = [
       time: "FA 2024"
   },
   {
-      image: "https://camo.githubusercontent.com/8d3bc6e10c19d04d70ffa5682901e0b570c953125a4780b99702d4cd921e1485/68747470733a2f2f692e70696e696d672e636f6d2f6f726967696e616c732f31382f62312f37372f31386231373766363562643131313963653431313836643064303935393931302e676966",
+      image: "https://camo.githubusercontent.com/7f71acbc256c6948618350e8e13199ee394f084d64bddca73d03b25295c4359f/68747470733a2f2f692e70696e696d672e636f6d2f6f726967696e616c732f31382f62312f37372f31386231373766363562643131313963653431313836643064303935393931302e676966",
       name: "Campus Coffee Space Utilization",
       shortDescription: "Cogs 13 final project. Study on Patterns in On-campus Coffee Shop: How Students Utilize the Space of Starbucks at UCSD Price Center.",
       link: "https://github.com/rcwoshimao/Campus-Coffee-Space-Utilization", 

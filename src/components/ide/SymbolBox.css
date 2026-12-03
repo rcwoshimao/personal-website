@@ -29,7 +29,7 @@
   color: var(--text-bright);
   text-decoration: none;
   margin: 0;
-  font-size: 22px;
+  font-size: 18px;
   font-weight: normal;
   /* The mono font's readability tweaks would distort the dotted font */
   font-size-adjust: none;

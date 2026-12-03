@@ -49,6 +49,12 @@ const parse = (art) => {
   return { dots, blocks, blockColors, cols, lines: lines.length };
 };
 
+// Width over height of the drawn art, for sizing its box
+export const brailleAspect = (art, squash = 1) => {
+  const lines = toCells(art);
+  return (Math.max(...lines.map((l) => l.length)) * 2) / (lines.length * 4 * squash);
+};
+
 // Braille text art drawn as SVG dots (fonts render braille at uneven widths), printed one line
 // at a time like terminal output. `colors` maps color indexes to CSS colors; `squash` scales the
 // vertical dot spacing (fonts usually space braille dots wider than tall).

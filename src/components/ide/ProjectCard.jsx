@@ -17,7 +17,11 @@ const ProjectCard = ({ project, index = 0, activeTag, onTag }) => {
         </a>
       }
     >
-      <img className="pbox-img" src={image} alt="" loading="lazy" />
+      {image ? (
+        <img className="pbox-img" src={image} alt="" loading="lazy" />
+      ) : (
+        <div className="pbox-img is-blank" aria-hidden="true" />
+      )}
       <p className="pbox-desc">{shortDescription}</p>
       <p className="pbox-tags">
         {keywords.map((k) => (

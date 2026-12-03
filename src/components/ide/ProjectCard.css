@@ -15,8 +15,11 @@ a.pbox-title:focus-visible { outline: none; }
   border-radius: 2px;
 }
 
+/* Placeholder for a project without a thumbnail yet */
+.pbox-img.is-blank { background: var(--border); }
+
 .pbox-desc {
-  font-size: 14px;
+  font-size: 12px;
   margin: 10px 0 6px;
   display: -webkit-box;
   -webkit-line-clamp: 3;
@@ -29,7 +32,7 @@ a.pbox-title:focus-visible { outline: none; }
   flex-wrap: wrap;
   gap: 0 1ch;
   margin: 0;
-  font-size: 16px;
+  font-size: 14px;
 }
 
 /* Above the stretched title link */

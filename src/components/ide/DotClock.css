@@ -17,7 +17,7 @@
 .dot-clock-date {
   margin-top: 12px;
   padding-left: 16px;
-  font-size: 12px;
+  font-size: 10px;
   letter-spacing: 0.2em;
   text-transform: uppercase;
   color: var(--muted);

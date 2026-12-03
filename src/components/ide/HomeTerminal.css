@@ -37,23 +37,33 @@
 
 .tile-cat figcaption {
   line-height: var(--row);
-  font-size: 12px;
+  font-size: 10px;
   color: var(--path);
   animation: fade-up 0.4s ease both;
 }
 
-/* Intro area: the frame in the middle, the clock on its left and my cat on its right.
-   The whole row is 20 + 3 + 76 + 3 + 20 = 122 columns, centered to a whole column. */
+/* Intro area: the clock on top, then the frame with a column of pictures on each side, then the
+   art credit. The row is side + 3 + 76 + 3 + side columns, centered to a whole column; the sides
+   get wider when there's room. */
 .home-hero { container-type: inline-size; }
 
 .home-hero-grid {
+  --side: 20ch;
+  --center: 1; /* frame and columns side by side: center them on each other (useCenterRows) */
   display: grid;
-  grid-template-columns: 20ch 76ch 20ch;
-  grid-template-areas: 'clock frame cat';
-  column-gap: 3ch;
-  width: 122ch;
-  margin-left: max(0ch, round(down, (100% - 122ch) / 2, 1ch));
+  grid-template-columns: var(--side) 76ch var(--side);
+  grid-template-areas: '. clock .' 'left frame right' '. credit .';
+  align-items: start;
+  gap: var(--row) 3ch;
+  width: calc(2 * var(--side) + 82ch);
+  margin-left: max(0ch, round(down, (100% - 2 * var(--side) - 82ch) / 2, 1ch));
 }
+
+@container (min-width: 146ch) {
+  .home-hero-grid { --side: 32ch; }
+}
+
+.grid-row-probe { position: absolute; height: var(--row); visibility: hidden; }
 
 /* The frame: 76 columns by 27 rows, which is square for a monospace font
    (a character is about 0.6em wide, a row 1.7em tall). Inside, one row and four
@@ -70,52 +80,70 @@
   padding: var(--row) 4ch;
 }
 
-/* Logo on top, then a blank row, the details, a blank row, the intro; the colors on the last row */
-.home-logo { --w: 18; --h: 10; }
-.home-info { margin-top: var(--row); }
+/* Logo on top (its picture ends in a blank row of its own), the details, a blank row, the intro,
+   a blank row, the links; the colors on the last row */
+.home-logo { --w: 18; --h: 9; }
 .home-intro { margin-top: var(--row); color: var(--text); }
+.home-links { margin-top: var(--row); }
 .home-palette { margin-top: auto; }
 
 .tile-palette { display: inline-block; }
 .tile-palette span { display: inline-block; width: 2ch; height: 12px; vertical-align: middle; }
 
-/* Clock and cat sit beside the frame, about level with its middle */
+/* Picture columns: each picture as wide as the column and as tall as its shape needs, rounded to
+   whole rows (--aspect is set per picture) */
+.home-left { grid-area: left; }
+.home-right { grid-area: right; }
+
+.home-side {
+  display: flex;
+  flex-direction: column;
+}
+
+/* Side captions: small, two lines per row, right under the picture. A half row of space after
+   each brings the figure back to whole rows (one line: 1 row; three lines: 2 rows). */
+.home-side figcaption {
+  font-size: 10px;
+  line-height: calc(var(--row) / 2);
+  padding-bottom: calc(var(--row) / 2);
+}
+
+.home-side .grid-pic {
+  width: var(--side);
+  height: round(nearest, var(--side) / var(--aspect), var(--row));
+}
+
+/* Clock: 20 columns, centered above the frame (28 columns in), a whole number of rows tall */
 .home-clock {
   grid-area: clock;
-  margin-top: calc(10 * var(--row));
+  width: 20ch;
+  height: calc(4 * var(--row));
+  margin-left: 28ch;
 }
 
-.home-clock { width: 20ch; }
 .home-clock .dot-clock { max-width: none; margin-top: 0; }
-.home-clock .dot-clock-date { padding-left: 0; }
+.home-clock .dot-clock-date { margin-top: 4px; padding-left: 0; line-height: 1.4; }
 
-.home-daughter {
-  grid-area: cat;
-  margin-top: calc(9 * var(--row));
-}
+/* Art credit: one line under the frame, centered in code */
+.home-credit { grid-area: credit; color: var(--path); }
 
-.home-daughter .grid-pic { --w: 20; --h: 8; }
-
-/* Not enough room beside the frame: clock and cat go below it, side by side */
+/* Temporary fallbacks until the mobile layout is decided: picture columns go below the frame */
 @container (max-width: 121.9ch) {
   .home-hero-grid {
+    --center: 0;
     grid-template-columns: 38ch 38ch;
-    grid-template-areas: 'frame frame' 'clock cat';
-    row-gap: var(--row);
+    grid-template-areas: 'clock clock' 'frame frame' 'credit credit' 'left right';
     width: 76ch;
     margin-left: max(0ch, round(down, (100% - 76ch) / 2, 1ch));
   }
 
-  .home-clock,
-  .home-daughter { margin: 0 0 0 9ch; }
+  .home-side { margin-left: 9ch; }
 }
 
-/* Narrower than the frame (phones): it fills the width and grows as tall as its text,
-   which rewraps to the columns that fit */
 @container (max-width: 75.9ch) {
   .home-hero-grid {
     grid-template-columns: 1fr;
-    grid-template-areas: 'frame' 'clock' 'cat';
+    grid-template-areas: 'clock' 'frame' 'credit' 'left' 'right';
     width: auto;
     margin-left: 0;
   }
@@ -123,14 +151,10 @@
   .home-frame { width: auto; height: auto; }
   .home-tiles .home-frame .pbox-body { padding-inline: 2ch; }
   .home-palette { margin-top: var(--row); }
-
   .home-clock,
-  .home-daughter { margin: 0; }
+  .home-credit,
+  .home-side { margin-left: 0 !important; }
 }
-
-/* Yiyi: on her own row */
-.home-yiyi { justify-self: start; }
-.home-yiyi .grid-pic { --w: 36; --h: 14; }
 
 /* Contributions box: as wide as the graph, no empty space on its right */
 .tile-contrib { justify-self: start; max-width: 100%; }
@@ -141,15 +165,6 @@
 .contrib-total { color: var(--text); }
 .contrib-error { color: var(--error); }
 
-/* ASCII art: no boxes, 36 columns each, as many across as fit */
-.art-tiles {
-  grid-column: 1 / -1;
-  display: grid;
-  grid-template-columns: repeat(auto-fill, 36ch);
-  gap: var(--row) 3ch;
-}
-
-.art-tiles .grid-pic { --w: 36; --h: 11; }
 .art-credit { color: inherit; }
 .art-credit:hover,
 .art-credit:focus-visible { color: var(--text-bright); }

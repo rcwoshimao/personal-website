@@ -4,7 +4,7 @@ import { scrollTerminalToBottom } from './terminalScroll';
 import Prompt from './Prompt';
 import ShellInput from './ShellInput';
 import DotClock from './DotClock';
-import BrailleArt from './BrailleArt';
+import BrailleArt, { brailleAspect } from './BrailleArt';
 import SymbolBox, { BOX_ACCENTS } from './SymbolBox';
 import PrintLines from './PrintLines';
 import { INFO, INTRO, SOCIALS } from './profile';
@@ -14,10 +14,8 @@ import { LINES as rcLogo, COLORS as rcColors } from './art/rcLogo';
 import { LINES as daughter, COLORS as daughterColors } from './art/daughter';
 import { LINES as yiyi, COLORS as yiyiColors } from './art/yiyi';
 import AsciiAnimation from './AsciiAnimation';
-import * as star from './art/magic/rotating-star';
 import * as earth from './art/magic/earth-rotating';
 import * as galaxy from './art/magic/spiral-galaxy';
-import * as campfire from './art/magic/campfire';
 import * as hilbert from './art/magic/hilbert-curve';
 import * as mandelbrot from './art/magic/mandelbrot-zoom';
 import './HomeTerminal.css';
@@ -97,18 +95,95 @@ const useColumns = (fallback) => {
   return [setEl, cols];
 };
 
-const SOCIAL_LINES = SOCIALS.map(({ label, href }) => (
-  <a className="term-link" href={href} target="_blank" rel="noopener noreferrer">→ {label}</a>
-));
+// Links on one centered row under the intro, three spaces apart; on narrow screens they wrap
+// onto as many rows as needed, each centered
+const LINK_GAP = '   ';
+const linkLines = (cols) => {
+  const rows = [[]];
+  SOCIALS.forEach((link) => {
+    const row = rows[rows.length - 1];
+    const width = [...row, link].reduce((w, { label }, i) => w + (i ? LINK_GAP.length : 0) + textWidth(`→ ${label}`), 0);
+    if (row.length && width > cols) rows.push([link]);
+    else row.push(link);
+  });
+  return rows.map((row) => {
+    const width = row.reduce((w, { label }, i) => w + (i ? LINK_GAP.length : 0) + textWidth(`→ ${label}`), 0);
+    return (
+      <span style={{ marginLeft: centerOffset(width, cols) }}>
+        {row.map(({ label, href }, i) => (
+          <span key={label}>
+            {i > 0 && LINK_GAP}
+            <a className="term-link" href={href} target="_blank" rel="noopener noreferrer">→ {label}</a>
+          </span>
+        ))}
+      </span>
+    );
+  });
+};
 
 const CONTRIB_ERROR = [<span className="contrib-error">github: could not load contributions, try again later</span>];
 
-// Animated pieces from ASCII Magic (MIT, see art/magic/README.md), shown without boxes
-const ART = [star, earth, galaxy, campfire, hilbert, mandelbrot];
-const ART_SITE = 'https://www.ascii-magic.com/ascii';
+// Animated pieces from ASCII Magic (MIT, see art/magic/README.md), all by the same artist,
+// credited once under the intro frame. Each is drawn in cells twice as tall as wide.
+const ART_CREDIT = 'animated ascii art by Kailash · ASCII Magic';
+const ART_SOURCE = 'https://github.com/kailashsr38/ascii-magic-art/tree/main';
+const DAUGHTER_ASPECT = brailleAspect(daughter, 0.83);
+const YIYI_ASPECT = brailleAspect(yiyi, 0.83);
+const artAspect = ({ meta }) => meta.cols / (2 * meta.rows);
+
+// A picture beside the frame: as wide as its column, as tall as its shape needs (rounded to whole rows,
+// see .home-side in the CSS)
+const SidePic = ({ aspect, caption, children }) => (
+  <figure className="tile-cat">
+    <div className="grid-pic" style={{ '--aspect': aspect }}>{children}</div>
+    {caption && <figcaption>{caption}</figcaption>}
+  </figure>
+);
+
+const ArtPic = ({ piece }) => (
+  <SidePic aspect={artAspect(piece)}>
+    <AsciiAnimation piece={piece} label={`${piece.meta.name}, animated ASCII art`} />
+  </SidePic>
+);
+
+// The frame and the two picture columns are different heights: this moves the shorter ones down by
+// whole rows so all three are centered on each other (only while they sit side by side, which the CSS
+// signals with --center: 1). Returns a callback ref for the grid.
+const useCenterRows = () => {
+  const [el, setEl] = useState(null);
+  useEffect(() => {
+    if (!el) return undefined;
+    const items = () => [...el.querySelectorAll(':scope > .home-frame, :scope > .home-side')];
+    const layout = () => {
+      const list = items();
+      const sideBySide = getComputedStyle(el).getPropertyValue('--center').trim() === '1';
+      const row = el.querySelector('.grid-row-probe').getBoundingClientRect().height;
+      const rows = list.map((c) => Math.round(c.offsetHeight / row));
+      const tallest = Math.max(...rows);
+      list.forEach((c, i) => {
+        c.style.marginTop = sideBySide ? `calc(${Math.floor((tallest - rows[i]) / 2)} * var(--row))` : '';
+      });
+    };
+    const resize = new ResizeObserver(layout);
+    const watch = () => {
+      resize.disconnect();
+      resize.observe(el);
+      items().forEach((c) => resize.observe(c));
+    };
+    // Columns appear stage by stage: watch new ones as they show up
+    const added = new MutationObserver(watch);
+    added.observe(el, { childList: true });
+    watch();
+    return () => {
+      resize.disconnect();
+      added.disconnect();
+    };
+  }, [el]);
+  return setEl;
+};
 
 // Dashboard parts print in order: logo, info, intro, then the color strip with the clock and
-// cat, yiyi, links, contributions, then the art and the prompt together
+// my daughter, yiyi, the art beside the frame with the links in it, contributions, then the prompt
 const LAST_STAGE = 7;
 
 const HomeTerminal = () => {
@@ -121,6 +196,7 @@ const HomeTerminal = () => {
   const [contrib, setContrib] = useState(null);
   const [contribFailed, setContribFailed] = useState(false);
   const [frameRef, cols] = useColumns(FRAME_COLS);
+  const heroRef = useCenterRows();
 
   // Start fetching right away so the graph is usually ready by the time its box prints
   useEffect(() => {
@@ -190,7 +266,11 @@ const HomeTerminal = () => {
         <div className="tiles home-tiles">
           {/* The intro frame in the middle, the clock and my cat on either side of it */}
           <div className="tile-wide home-hero">
-            <div className="home-hero-grid">
+            <div ref={heroRef} className="home-hero-grid">
+              <div className="grid-row-probe" aria-hidden="true" />
+              {/* The clock, centered above the frame */}
+              <div className="home-clock"><DotClock /></div>
+
               <SymbolBox className="tile home-frame" accent={BOX_ACCENTS[0]} title={<h2 className="pbox-title">whoami</h2>}>
                 <div ref={frameRef} className="home-measure" aria-hidden="true"><span className="grid-probe">0000000000</span></div>
                 <div className="grid-pic home-logo" style={{ marginLeft: centerOffset(LOGO_COLS, cols) }}>
@@ -198,6 +278,7 @@ const HomeTerminal = () => {
                 </div>
                 {stage >= 1 && <PrintLines className="home-info" lines={infoLines(cols)} animate={!skip} onProgress={advance(1)} />}
                 {stage >= 2 && <PrintLines className="home-intro" lines={introLines(cols)} animate={!skip} onProgress={advance(2)} />}
+                {stage >= 5 && <PrintLines className="home-links" lines={linkLines(cols)} animate={!skip} onProgress={advance(5)} />}
                 {stage >= 3 && (
                   <div className="ide-line home-palette" aria-hidden="true">
                     <span className="tile-palette" style={{ marginLeft: centerOffset(PALETTE_COLS, cols) }}>
@@ -207,34 +288,37 @@ const HomeTerminal = () => {
                 )}
               </SymbolBox>
 
+              {/* Left of the frame: my daughter, then the galaxy and the hilbert curve */}
               {stage >= 3 && (
-                <>
-                  <div className="home-clock"><DotClock /></div>
-                  <figure className="tile-cat home-daughter">
-                    <div className="grid-pic">
-                      <BrailleArt art={daughter} colors={daughterColors} label="my cat" squash={0.83} animate={!skip} onProgress={advance(3)} />
-                    </div>
-                    {stage >= 4 && <figcaption>my daughter</figcaption>}
-                  </figure>
-                </>
+                <div className="home-side home-left">
+                  <SidePic aspect={DAUGHTER_ASPECT} caption={stage >= 4 && 'my daughter'}>
+                    <BrailleArt art={daughter} colors={daughterColors} label="my cat" squash={0.83} animate={!skip} onProgress={advance(3)} />
+                  </SidePic>
+                  {stage >= 5 && <ArtPic piece={galaxy} />}
+                  {stage >= 5 && <ArtPic piece={hilbert} />}
+                </div>
+              )}
+
+              {/* Right of the frame: yiyi, then the mandelbrot zoom and the earth */}
+              {stage >= 4 && (
+                <div className="home-side home-right">
+                  <SidePic aspect={YIYI_ASPECT} caption={stage >= 5 && <>17 years.<br />Not a fan of me.<br />Loved anyway.</>}>
+                    <BrailleArt art={yiyi} colors={yiyiColors} label="Yiyi, my old cat" squash={0.83} animate={!skip} onProgress={advance(4)} />
+                  </SidePic>
+                  {stage >= 5 && <ArtPic piece={mandelbrot} />}
+                  {stage >= 5 && <ArtPic piece={earth} />}
+                </div>
+              )}
+
+              {/* One credit for all the animated art, under the frame */}
+              {stage >= 5 && (
+                <div className="ide-line home-credit" style={{ marginLeft: centerOffset(textWidth(ART_CREDIT), 76) }}>
+                  animated ascii art by{' '}
+                  <a className="art-credit" href={ART_SOURCE} target="_blank" rel="noopener noreferrer">Kailash · ASCII Magic</a>
+                </div>
               )}
             </div>
           </div>
-
-          {stage >= 4 && (
-            <figure className="tile-wide tile-cat home-yiyi">
-              <div className="grid-pic">
-                <BrailleArt art={yiyi} colors={yiyiColors} label="Yiyi, my old cat" squash={0.83} animate={!skip} onProgress={advance(4)} />
-              </div>
-              {stage >= 5 && <figcaption>17 years. Not a fan of me.<br />Loved anyway.</figcaption>}
-            </figure>
-          )}
-
-          {stage >= 5 && (
-            <SymbolBox className="tile tile-wide" accent={BOX_ACCENTS[2]} title={<h2 className="pbox-title">links</h2>}>
-              <PrintLines lines={SOCIAL_LINES} interval={120} animate={!skip} onProgress={advance(5)} />
-            </SymbolBox>
-          )}
 
           {stage >= 6 && (
             <SymbolBox className="tile tile-wide tile-contrib" accent={BOX_ACCENTS[5]} title={<h2 className="pbox-title">contributions</h2>}>
@@ -255,25 +339,6 @@ const HomeTerminal = () => {
             </SymbolBox>
           )}
 
-          {stage >= 7 && (
-            <div className="art-tiles">
-              {ART.map((piece) => (
-                <figure key={piece.meta.slug} className="tile-cat">
-                  <div className="grid-pic">
-                    <AsciiAnimation piece={piece} label={`${piece.meta.name}, animated ASCII art`} />
-                  </div>
-                  <figcaption>
-                    {piece.meta.name.toLowerCase()}
-                    <br />
-                    art by{' '}
-                    <a className="art-credit" href={`${ART_SITE}/${piece.meta.slug}`} target="_blank" rel="noopener noreferrer">
-                      Kailash · ASCII Magic
-                    </a>
-                  </figcaption>
-                </figure>
-              ))}
-            </div>
-          )}
         </div>
       )}
       {stage >= 7 && <ShellInput path="home" />}

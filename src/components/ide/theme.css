@@ -93,7 +93,7 @@
   /* Fonts. The main font and its tuning (--font-mono, --font-weight, --font-stroke,
      --font-size-adjust) are picked in fonts.js */
   --font-display: 'Bitcount Single', monospace;
-  --font-size: 15px;  /* terminal text; other text sizes are set close to this */
+  --font-size: 13px;  /* terminal text; other text sizes are set close to this */
   --letter-spacing: 0.02em;           /* prose only; box borders and art need exact widths */
   --line-height: 1.7;
 }

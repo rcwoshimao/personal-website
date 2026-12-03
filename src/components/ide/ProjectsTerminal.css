@@ -21,8 +21,10 @@
 /* ls output: project boxes flow into columns */
 .ls-output {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-  gap: 20px 24px;
+  /* Four across on a laptop screen, never more; fewer when a card would drop under 220px */
+  --gap-x: 24px;
+  grid-template-columns: repeat(auto-fill, minmax(max(220px, (100% - 3 * var(--gap-x)) / 4), 1fr));
+  gap: 20px var(--gap-x);
   margin: 12px 0 20px;
   padding: 0;
   list-style: none;
