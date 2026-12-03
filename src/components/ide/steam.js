@@ -3,7 +3,7 @@
 // Fetched once per page load; reopening the tab reuses the same request
 let request;
 
-// Resolves to { name, profile, status, playing, top, recent, favorites }, where each list holds
+// Resolves to { name, profile, status, playing, favorites, recent }, where each list holds
 // { name, image, url, recent, total, lastPlayed, achievements: { done, total } | null }
 // (playtime in minutes, lastPlayed in unix seconds)
 export const fetchSteam = () => {

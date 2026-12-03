@@ -1,11 +1,18 @@
-/* Time and words boxes split the row in half; stacked on narrow screens */
-.mt-tiles { grid-template-columns: repeat(2, 1fr); }
+/* Summary, time and words on one row: the time and words boxes just wide enough for their rows,
+   the summary taking the rest. Narrower: summary on its own row, time and words side by side below.
+   Phones: all stacked. */
+.mt-tiles { grid-template-columns: minmax(0, 1fr) 26ch 26ch; }
 
-@media (max-width: 900px) {
+@media (max-width: 1250px) {
+  .mt-tiles { grid-template-columns: 26ch 26ch; }
+  .mt-summary { grid-column: 1 / -1; }
+}
+
+@media (max-width: 600px) {
   .mt-tiles { grid-template-columns: 1fr; }
 }
 
-/* Personal best rows: mode, wpm bar, wpm, accuracy */
+/* Personal best rows: mode, wpm, accuracy */
 .mt-row {
   display: flex;
   align-items: center;
@@ -14,20 +21,6 @@
 
 .mt-row > * { white-space: nowrap; }
 .mt-mode { min-width: 4ch; color: var(--accent); }
-
-.mt-bar {
-  flex: 1;
-  min-width: 6ch;
-  height: 8px;
-  background: var(--border);
-}
-
-.mt-bar span {
-  display: block;
-  height: 100%;
-  background: var(--box-accent, var(--accent));
-  animation: mt-grow 0.6s ease both;
-}
 
 .mt-wpm { min-width: 7ch; text-align: right; color: var(--text-bright); }
 .mt-acc { min-width: 4ch; text-align: right; color: var(--muted); }
@@ -94,11 +87,3 @@
 
 .steam-game:hover .steam-name,
 .steam-game:focus-visible .steam-name { text-decoration: underline; }
-
-@keyframes mt-grow {
-  from { width: 0; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .mt-bar span { animation: none; }
-}

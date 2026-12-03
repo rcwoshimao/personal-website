@@ -34,14 +34,68 @@ const BOOT_LINES = [
 
 const PROGRESS_DOTS = 5;
 
-const INFO_LINES = [
-  ...INFO.map(([key, value]) => <><span className="tile-key">{key}</span> {value}</>),
-  '',
-  // neofetch-style color swatches: every color in the logo
-  <span className="tile-palette" aria-hidden="true">
-    {rcColors.map((c) => <span key={c} style={{ background: c }} />)}
-  </span>,
-];
+// Everything on home sits on the terminal's character grid: widths in ch (one character),
+// heights in rows (one line), so text and pictures line up like real terminal output.
+// The intro frame's text area is FRAME_COLS characters wide (see .home-frame in the CSS), or
+// however many fit on narrow screens.
+const FRAME_COLS = 68;
+
+// Width in grid columns: emoji take two, the invisible emoji variation selector none
+const textWidth = (text) =>
+  [...text].reduce((w, ch) => w + (ch === '\uFE0F' ? 0 : ch.codePointAt(0) > 0x2500 ? 2 : 1), 0);
+
+// Word-wraps text to `cols` columns, like a terminal would
+const wrap = (text, cols) => {
+  const lines = [''];
+  for (const word of text.split(' ')) {
+    const line = lines[lines.length - 1];
+    if (line && textWidth(`${line} ${word}`) > cols) lines.push(word);
+    else lines[lines.length - 1] = line ? `${line} ${word}` : word;
+  }
+  return lines;
+};
+
+// Left offset that centers something `width` columns wide in `cols`, rounded down to a whole column
+const centerOffset = (width, cols) => `${Math.max(0, Math.floor((cols - width) / 2))}ch`;
+
+// key: value rows stay left-aligned among themselves; the block is centered as a whole
+const KEY_COLS = 8; // tile-key is 7ch, plus a space
+const INFO_COLS = KEY_COLS + Math.max(...INFO.map(([, value]) => textWidth(value)));
+const infoLines = (cols) => INFO.map(([key, value]) => (
+  <span style={{ marginLeft: centerOffset(INFO_COLS, cols) }}>
+    <span className="tile-key">{key}</span> {value}
+  </span>
+));
+
+const introLines = (cols) => INTRO.flatMap((paragraph) => wrap(paragraph, cols)).map((line) => (
+  <span style={{ marginLeft: centerOffset(textWidth(line), cols) }}>{line}</span>
+));
+
+// neofetch-style color swatches, two columns each: every color in the logo
+const PALETTE_COLS = rcColors.length * 2;
+
+// The logo's size in the frame: LOGO_COLS wide, its height set in the CSS (.home-logo)
+const LOGO_COLS = 18;
+
+// How many characters fit across an element, updated as it resizes (a terminal reflowing its text).
+// Returns a callback ref, so measuring starts whenever the element shows up.
+const useColumns = (fallback) => {
+  const [el, setEl] = useState(null);
+  const [cols, setCols] = useState(fallback);
+  useEffect(() => {
+    if (!el) return undefined;
+    const measure = () => {
+      const charWidth = el.querySelector('.grid-probe').getBoundingClientRect().width / 10;
+      // A hair of slack so 68 columns measured as 67.99 still count as 68
+      setCols(Math.max(1, Math.floor(el.clientWidth / charWidth + 0.01)));
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [el]);
+  return [setEl, cols];
+};
 
 const SOCIAL_LINES = SOCIALS.map(({ label, href }) => (
   <a className="term-link" href={href} target="_blank" rel="noopener noreferrer">→ {label}</a>
@@ -49,12 +103,12 @@ const SOCIAL_LINES = SOCIALS.map(({ label, href }) => (
 
 const CONTRIB_ERROR = [<span className="contrib-error">github: could not load contributions, try again later</span>];
 
-// Animated pieces from ASCII Magic (MIT, see art/magic/README.md)
+// Animated pieces from ASCII Magic (MIT, see art/magic/README.md), shown without boxes
 const ART = [star, earth, galaxy, campfire, hilbert, mandelbrot];
 const ART_SITE = 'https://www.ascii-magic.com/ascii';
 
-// Dashboard parts print in order: logo, info, intro, clock + cat, yiyi, links, contributions,
-// then the art boxes and the prompt together
+// Dashboard parts print in order: logo, info, intro, then the color strip with the clock and
+// cat, yiyi, links, contributions, then the art and the prompt together
 const LAST_STAGE = 7;
 
 const HomeTerminal = () => {
@@ -66,6 +120,7 @@ const HomeTerminal = () => {
   const [printed, setPrinted] = useState(0);
   const [contrib, setContrib] = useState(null);
   const [contribFailed, setContribFailed] = useState(false);
+  const [frameRef, cols] = useColumns(FRAME_COLS);
 
   // Start fetching right away so the graph is usually ready by the time its box prints
   useEffect(() => {
@@ -132,42 +187,47 @@ const HomeTerminal = () => {
       })}
 
       {done && (
-        <div className="tiles">
-          <SymbolBox className="tile tile-wide tile-about" accent={BOX_ACCENTS[0]} title={<h2 className="pbox-title">whoami</h2>}>
-            <BrailleArt
-              art={rcLogo}
-              colors={rcColors}
-              label="RC logo"
-              squash={0.83}
-              animate={!skip}
-              className="tile-logo"
-              onProgress={advance(0)}
-            />
-            <div className="tile-about-text">
-              {stage >= 1 && <PrintLines lines={INFO_LINES} animate={!skip} onProgress={advance(1)} />}
-              {stage >= 2 && (
-                <PrintLines className="tile-intro" lines={INTRO} animate={!skip} onProgress={advance(2)} />
+        <div className="tiles home-tiles">
+          {/* The intro frame in the middle, the clock and my cat on either side of it */}
+          <div className="tile-wide home-hero">
+            <div className="home-hero-grid">
+              <SymbolBox className="tile home-frame" accent={BOX_ACCENTS[0]} title={<h2 className="pbox-title">whoami</h2>}>
+                <div ref={frameRef} className="home-measure" aria-hidden="true"><span className="grid-probe">0000000000</span></div>
+                <div className="grid-pic home-logo" style={{ marginLeft: centerOffset(LOGO_COLS, cols) }}>
+                  <BrailleArt art={rcLogo} colors={rcColors} label="RC logo" squash={0.83} animate={!skip} onProgress={advance(0)} />
+                </div>
+                {stage >= 1 && <PrintLines className="home-info" lines={infoLines(cols)} animate={!skip} onProgress={advance(1)} />}
+                {stage >= 2 && <PrintLines className="home-intro" lines={introLines(cols)} animate={!skip} onProgress={advance(2)} />}
+                {stage >= 3 && (
+                  <div className="ide-line home-palette" aria-hidden="true">
+                    <span className="tile-palette" style={{ marginLeft: centerOffset(PALETTE_COLS, cols) }}>
+                      {rcColors.map((c) => <span key={c} style={{ background: c }} />)}
+                    </span>
+                  </div>
+                )}
+              </SymbolBox>
+
+              {stage >= 3 && (
+                <>
+                  <div className="home-clock"><DotClock /></div>
+                  <figure className="tile-cat home-daughter">
+                    <div className="grid-pic">
+                      <BrailleArt art={daughter} colors={daughterColors} label="my cat" squash={0.83} animate={!skip} onProgress={advance(3)} />
+                    </div>
+                    {stage >= 4 && <figcaption>my daughter</figcaption>}
+                  </figure>
+                </>
               )}
             </div>
-            {/* Right column: clock above the cat */}
-            {stage >= 3 && (
-              <div className="tile-side">
-                <DotClock />
-                <figure className="tile-cat">
-                  <BrailleArt art={daughter} colors={daughterColors} label="my cat" squash={0.83} animate={!skip} onProgress={advance(3)} />
-                  {stage >= 4 && <figcaption>my daughter</figcaption>}
-                </figure>
-              </div>
-            )}
-          </SymbolBox>
+          </div>
 
           {stage >= 4 && (
-            <SymbolBox className="tile tile-wide tile-yiyi" accent={BOX_ACCENTS[1]} title={<h2 className="pbox-title">yiyi</h2>}>
-              <figure className="tile-cat">
+            <figure className="tile-wide tile-cat home-yiyi">
+              <div className="grid-pic">
                 <BrailleArt art={yiyi} colors={yiyiColors} label="Yiyi, my old cat" squash={0.83} animate={!skip} onProgress={advance(4)} />
-                {stage >= 5 && <figcaption>17 years. Not a fan of me.<br />Loved anyway.</figcaption>}
-              </figure>
-            </SymbolBox>
+              </div>
+              {stage >= 5 && <figcaption>17 years. Not a fan of me.<br />Loved anyway.</figcaption>}
+            </figure>
           )}
 
           {stage >= 5 && (
@@ -197,23 +257,20 @@ const HomeTerminal = () => {
 
           {stage >= 7 && (
             <div className="art-tiles">
-              {ART.map((piece, i) => (
-                <SymbolBox
-                  key={piece.meta.slug}
-                  className="tile"
-                  accent={BOX_ACCENTS[i % BOX_ACCENTS.length]}
-                  title={<h2 className="pbox-title">{piece.meta.name.toLowerCase()}</h2>}
-                >
-                  <figure className="tile-cat">
+              {ART.map((piece) => (
+                <figure key={piece.meta.slug} className="tile-cat">
+                  <div className="grid-pic">
                     <AsciiAnimation piece={piece} label={`${piece.meta.name}, animated ASCII art`} />
-                    <figcaption>
-                      art by{' '}
-                      <a className="art-credit" href={`${ART_SITE}/${piece.meta.slug}`} target="_blank" rel="noopener noreferrer">
-                        Kailash · ASCII Magic
-                      </a>
-                    </figcaption>
-                  </figure>
-                </SymbolBox>
+                  </div>
+                  <figcaption>
+                    {piece.meta.name.toLowerCase()}
+                    <br />
+                    art by{' '}
+                    <a className="art-credit" href={`${ART_SITE}/${piece.meta.slug}`} target="_blank" rel="noopener noreferrer">
+                      Kailash · ASCII Magic
+                    </a>
+                  </figcaption>
+                </figure>
               ))}
             </div>
           )}

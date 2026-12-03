@@ -8,10 +8,10 @@ const STEAM = 'https://api.steampowered.com';
 // have a hashed address that only the store's own details give (see getImage).
 const HEADER = (appid) => `https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/${appid}/header.jpg`;
 
-// How many games the most played and recently played lists show
-const COUNT = 5;
+// How many games the recently played list shows
+const RECENT_COUNT = 4;
 
-// Favorite games, in the order shown. The number is the game's Steam app id, the one in its store
+// Favorite games, shown most played first. The number is the game's Steam app id, the one in its store
 // page link (store.steampowered.com/app/<id>); the name is only a reminder.
 const FAVORITES = [
   1150690, // OMORI
@@ -75,16 +75,18 @@ export default async function handler(req, res) {
     const player = summary.response.players[0] ?? {};
     const games = owned.response.games ?? [];
 
-    const top = [...games].sort((a, b) => b.playtime_forever - a.playtime_forever).slice(0, COUNT);
-    const recent = games
-      .filter((g) => g.rtime_last_played)
-      .sort((a, b) => b.rtime_last_played - a.rtime_last_played)
-      .slice(0, COUNT);
     // Only games in the library, since the others have no playtime to show
-    const favorites = FAVORITES.map((appid) => games.find((g) => g.appid === appid)).filter(Boolean);
+    const favorites = games
+      .filter((g) => FAVORITES.includes(g.appid))
+      .sort((a, b) => b.playtime_forever - a.playtime_forever);
+    // Favorites already have their own box, so recently played skips them
+    const recent = games
+      .filter((g) => g.rtime_last_played && !FAVORITES.includes(g.appid))
+      .sort((a, b) => b.rtime_last_played - a.rtime_last_played)
+      .slice(0, RECENT_COUNT);
 
     // One achievements and one banner request per game, shared when a game is in more than one list
-    const appids = [...new Set([...top, ...recent, ...favorites].map((g) => g.appid))];
+    const appids = [...new Set([...favorites, ...recent].map((g) => g.appid))];
     const [achievements, images] = await Promise.all([
       Promise.all(appids.map(async (appid) => [appid, await getAchievements(key, steamid, appid)])).then(Object.fromEntries),
       Promise.all(appids.map(async (appid) => [appid, await getImage(appid)])).then(Object.fromEntries),
@@ -106,7 +108,6 @@ export default async function handler(req, res) {
       profile: player.profileurl,
       status: STATES[player.personastate] ?? 'offline',
       playing: player.gameextrainfo ?? null,
-      top: top.map(toGame),
       recent: recent.map(toGame),
       favorites: favorites.map(toGame),
     }, 's-maxage=600, stale-while-revalidate=3600'); // Vercel's edge caches it for 10 minutes

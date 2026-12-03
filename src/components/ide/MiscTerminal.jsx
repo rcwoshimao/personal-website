@@ -9,10 +9,8 @@ import { MONKEYTYPE_USER, MONKEYTYPE_URL, fetchMonkeytype, bestsFor, formatHours
 import { fetchSteam, formatPlaytime, formatLastPlayed } from './steam';
 import './MiscTerminal.css';
 
-const COMMAND = `./monkeytype.exe --user ${MONKEYTYPE_USER}`;
-
-// WPM that fills a bar completely
-const BAR_MAX = 160;
+const MT_COMMAND = `./monkeytype.exe --user ${MONKEYTYPE_USER}`;
+const STEAM_COMMAND = './steam.exe --favorites --recent';
 
 const topPercent = ({ rank, count }) => `top ${((rank / count) * 100).toFixed(2)}%`;
 
@@ -31,14 +29,11 @@ const summaryLines = (data) => {
   ];
 };
 
-// One personal best per line: mode, wpm bar, wpm, accuracy
+// One personal best per line: mode, wpm, accuracy
 const bestLines = (bests, unit) =>
   bests.map(({ mode, wpm, acc }) => (
     <span className="mt-row">
       <span className="mt-mode">{mode}{unit}</span>
-      <span className="mt-bar" aria-hidden="true">
-        <span style={{ width: `${Math.min(100, (wpm / BAR_MAX) * 100)}%` }} />
-      </span>
       <span className="mt-wpm">{Math.round(wpm)} wpm</span>
       <span className="mt-acc">{Math.round(acc)}%</span>
     </span>
@@ -58,28 +53,38 @@ const gameLines = (games) =>
     </a>
   ));
 
-// Online status first, the profile link last
-const recentLines = ({ status, playing, recent, profile }) => [
-  <>
+// Online status, above the recently played games
+const SteamStatus = ({ status, playing }) => (
+  <div className="ide-line">
     <span className={`steam-dot ${status === 'offline' ? '' : 'is-on'}`} aria-hidden="true">●</span>{' '}
     {playing ? <>playing <span className="steam-now">{playing}</span></> : status}
-  </>,
-  ...gameLines(recent),
-  <a className="term-link" href={profile} target="_blank" rel="noopener noreferrer">→ steam profile</a>,
-];
+  </div>
+);
+
+const ProfileLink = ({ profile }) => (
+  <div className="ide-line">
+    <a className="term-link" href={profile} target="_blank" rel="noopener noreferrer">→ steam profile</a>
+  </div>
+);
 
 const STEAM_ERROR = [<span className="mt-error">steam: could not load games, try again later</span>];
 
-// Boxes print in order: summary, time, words, most played, recently played, favorites, then the prompt
+// Parts print in order: monkeytype summary, time, words; then the steam command types itself out,
+// then favorites, recently played, and the prompt
+const STEAM_STAGE = 3;
 const LAST_STAGE = 6;
 
-// A steam box: its lines once loaded, the error, or a loading line until then.
-// `grid` lays the games out as cards side by side instead of one per line.
-const SteamBox = ({ title, accent, steam, failed, lines, animate, onProgress, grid = false }) => (
-  <SymbolBox className={`tile ${grid ? 'tile-wide' : ''}`} accent={accent} footer="steam" title={<h2 className="pbox-title">{title}</h2>}>
+// A full-width steam box of game cards: the games once loaded (with optional lines above and
+// below), the error, or a loading line until then
+const SteamBox = ({ title, accent, steam, failed, games, above, below, animate, onProgress }) => (
+  <SymbolBox className="tile tile-wide" accent={accent} footer="steam" title={<h2 className="pbox-title">{title}</h2>}>
     {steam ? (
-      <PrintLines lines={lines(steam)} interval={grid ? 60 : 120} animate={animate} onProgress={onProgress}
-        className={grid ? 'steam-grid' : ''} lineClassName={grid ? 'steam-cell' : 'ide-line'} />
+      <>
+        {above}
+        <PrintLines lines={gameLines(games(steam))} interval={60} animate={animate} onProgress={onProgress}
+          className="steam-grid" lineClassName="steam-cell" />
+        {below}
+      </>
     ) : failed ? (
       <PrintLines lines={STEAM_ERROR} animate={animate} onProgress={onProgress} />
     ) : (
@@ -90,21 +95,22 @@ const SteamBox = ({ title, accent, steam, failed, lines, animate, onProgress, gr
 
 const MiscTerminal = () => {
   const skip = usePlayOnce('misc');
-  const [typed, setTyped] = useState(skip ? COMMAND.length : 0);
+  const [typed, setTyped] = useState(skip ? MT_COMMAND.length : 0);
+  const [steamTyped, setSteamTyped] = useState(skip ? STEAM_COMMAND.length : 0);
   const [data, setData] = useState(null);
   const [failed, setFailed] = useState(false);
   const [steam, setSteam] = useState(null);
   const [steamFailed, setSteamFailed] = useState(false);
   const [stage, setStage] = useState(0);
   const [printed, setPrinted] = useState(0);
-  const typing = typed < COMMAND.length;
+  const typing = typed < MT_COMMAND.length;
 
   const advance = (n) => (_, complete) => {
     setPrinted((p) => p + 1);
     if (complete) setStage((s) => Math.max(s, n + 1));
   };
 
-  // Type the command one character at a time
+  // Type the monkeytype command one character at a time
   useEffect(() => {
     if (!typing) return;
     const id = setTimeout(() => setTyped(typed + 1), typed === 0 ? 200 : 35);
@@ -124,19 +130,34 @@ const MiscTerminal = () => {
   }, []);
 
   const ready = !typing && data;
-  const shownStage = skip && ready ? LAST_STAGE : stage;
+  const shownStage = skip ? LAST_STAGE : stage;
+
+  // If monkeytype fails, carry on to steam
+  useEffect(() => {
+    if (!typing && failed) setStage((s) => Math.max(s, STEAM_STAGE));
+  }, [typing, failed]);
+
+  // Then type the steam command, and show its boxes once it's typed
+  const steamTyping = steamTyped < STEAM_COMMAND.length;
+  useEffect(() => {
+    if (shownStage < STEAM_STAGE || !steamTyping) return;
+    const id = setTimeout(() => setSteamTyped(steamTyped + 1), steamTyped === 0 ? 300 : 35);
+    return () => clearTimeout(id);
+  }, [shownStage, steamTyped, steamTyping]);
+  const steamStage = shownStage >= STEAM_STAGE && !steamTyping ? Math.max(shownStage, STEAM_STAGE + 1) : shownStage;
 
   const endRef = useRef(null);
   useEffect(() => {
     scrollTerminalToBottom(endRef.current);
-  }, [typed, ready, failed, stage, printed, steam, steamFailed]);
+  }, [typed, steamTyped, ready, failed, stage, printed, steam, steamFailed]);
 
   const status = typing ? undefined : failed ? 'error' : ready ? 'ok' : undefined;
+  const steamStatus = steamTyping ? undefined : steamFailed ? 'error' : steam ? 'ok' : undefined;
 
   return (
     <>
       <Prompt path="misc" cursor={typing} status={status}>
-        {COMMAND.slice(0, typed)}
+        {MT_COMMAND.slice(0, typed)}
       </Prompt>
 
       {!typing && !data && !failed && (
@@ -149,7 +170,7 @@ const MiscTerminal = () => {
 
       {ready && (
         <div className="tiles mt-tiles">
-          <SymbolBox className="tile tile-wide" accent={BOX_ACCENTS[3]} title={<h2 className="pbox-title">monkeytype</h2>}>
+          <SymbolBox className="tile mt-summary" accent={BOX_ACCENTS[3]} title={<h2 className="pbox-title">monkeytype</h2>}>
             <PrintLines lines={summaryLines(data)} animate={!skip} onProgress={advance(0)} />
           </SymbolBox>
 
@@ -164,25 +185,29 @@ const MiscTerminal = () => {
               <PrintLines lines={bestLines(bestsFor(data.personalBests?.words), 'w')} interval={120} animate={!skip} onProgress={advance(2)} />
             </SymbolBox>
           )}
+        </div>
+      )}
 
-          {shownStage >= 3 && (
-            <SteamBox title="most played" accent={BOX_ACCENTS[0]} steam={steam} failed={steamFailed}
-              lines={(s) => gameLines(s.top)} animate={!skip} onProgress={advance(3)} />
-          )}
+      {shownStage >= STEAM_STAGE && (
+        <Prompt path="misc" cursor={steamTyping} status={steamStatus}>
+          {STEAM_COMMAND.slice(0, steamTyped)}
+        </Prompt>
+      )}
 
-          {shownStage >= 4 && (
+      {steamStage > STEAM_STAGE && (
+        <div className="tiles">
+          <SteamBox title="favorites" accent={BOX_ACCENTS[2]} steam={steam} failed={steamFailed}
+            games={(st) => st.favorites ?? []} animate={!skip} onProgress={advance(4)} />
+
+          {steamStage >= 5 && (
             <SteamBox title="recently played" accent={BOX_ACCENTS[1]} steam={steam} failed={steamFailed}
-              lines={recentLines} animate={!skip} onProgress={advance(4)} />
-          )}
-
-          {shownStage >= 5 && (
-            <SteamBox title="favorites" accent={BOX_ACCENTS[2]} steam={steam} failed={steamFailed} grid
-              lines={(s) => gameLines(s.favorites ?? [])} animate={!skip} onProgress={advance(5)} />
+              games={(st) => st.recent} above={steam && <SteamStatus {...steam} />} below={steam && <ProfileLink {...steam} />}
+              animate={!skip} onProgress={advance(5)} />
           )}
         </div>
       )}
 
-      {(failed || shownStage >= LAST_STAGE) && <ShellInput path="misc" />}
+      {shownStage >= LAST_STAGE && <ShellInput path="misc" />}
       <div ref={endRef} />
     </>
   );

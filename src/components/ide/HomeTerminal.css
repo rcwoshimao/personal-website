@@ -1,37 +1,136 @@
 .boot-status { color: var(--accent); }
 
-.tile-about .pbox-body {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 16px 32px;
+/* Home sits on the terminal's character grid: widths in ch (one character), heights in rows
+   (one line of text), and no extra letter spacing, so everything lines up like real terminal output */
+.home-tiles {
+  --row: calc(var(--line-height) * var(--font-size));
+  gap: var(--row) 3ch;
+  margin: var(--row) 0;
 }
 
-.tile-logo { width: 200px; flex-shrink: 0; }
-.tile-about-text { flex: 1; min-width: 220px; color: var(--terminal-text); }
-.tile-palette { display: inline-flex; vertical-align: middle; }
-.tile-palette span { width: 18px; height: 12px; }
-.tile-intro { max-width: 72ch; margin-top: 14px; color: var(--text); }
+.home-tiles .ide-line,
+.home-tiles .pbox-body { letter-spacing: 0; }
 
-/* Right column of whoami: pushed to the far right, drops below on narrow screens */
-.tile-side {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-  width: 240px;
-  margin-left: auto;
+/* Box borders are exactly one row tall, content starts on the row right below */
+.home-tiles .pbox-edge { height: var(--row); }
+.home-tiles .pbox-title { line-height: 1; }
+.home-tiles .pbox-body { padding-block: 0; }
+.home-tiles .pbox-side { line-height: var(--row); }
+
+/* Measures the frame's text area in characters (see useColumns in HomeTerminal.jsx) */
+.home-measure { height: 0; overflow: hidden; }
+.grid-probe { position: absolute; visibility: hidden; white-space: pre; }
+
+/* A picture's box, `--w` columns wide and `--h` rows tall; the picture fits inside it, centered */
+.grid-pic {
+  width: calc(var(--w) * 1ch);
+  height: calc(var(--h) * var(--row));
+  flex-shrink: 0;
 }
 
+.grid-pic > svg,
+.grid-pic > canvas { width: 100%; height: 100%; }
+.grid-pic > canvas { object-fit: contain; }
+
+/* Picture captions: one row per line */
 .tile-cat { margin: 0; }
 
 .tile-cat figcaption {
-  margin-top: 6px;
+  line-height: var(--row);
   font-size: 12px;
   color: var(--path);
   animation: fade-up 0.4s ease both;
 }
 
-/* Yiyi's box: on its own row, sized to her portrait like a framed photo */
-.tile-yiyi { justify-self: start; width: min(100%, 360px); }
+/* Intro area: the frame in the middle, the clock on its left and my cat on its right.
+   The whole row is 20 + 3 + 76 + 3 + 20 = 122 columns, centered to a whole column. */
+.home-hero { container-type: inline-size; }
+
+.home-hero-grid {
+  display: grid;
+  grid-template-columns: 20ch 76ch 20ch;
+  grid-template-areas: 'clock frame cat';
+  column-gap: 3ch;
+  width: 122ch;
+  margin-left: max(0ch, round(down, (100% - 122ch) / 2, 1ch));
+}
+
+/* The frame: 76 columns by 27 rows, which is square for a monospace font
+   (a character is about 0.6em wide, a row 1.7em tall). Inside, one row and four
+   columns of padding leave a 68-column text area (FRAME_COLS in HomeTerminal.jsx). */
+.home-frame {
+  grid-area: frame;
+  width: 76ch;
+  height: calc(27 * var(--row));
+}
+
+.home-tiles .home-frame .pbox-body {
+  display: flex;
+  flex-direction: column;
+  padding: var(--row) 4ch;
+}
+
+/* Logo on top, then a blank row, the details, a blank row, the intro; the colors on the last row */
+.home-logo { --w: 18; --h: 10; }
+.home-info { margin-top: var(--row); }
+.home-intro { margin-top: var(--row); color: var(--text); }
+.home-palette { margin-top: auto; }
+
+.tile-palette { display: inline-block; }
+.tile-palette span { display: inline-block; width: 2ch; height: 12px; vertical-align: middle; }
+
+/* Clock and cat sit beside the frame, about level with its middle */
+.home-clock {
+  grid-area: clock;
+  margin-top: calc(10 * var(--row));
+}
+
+.home-clock { width: 20ch; }
+.home-clock .dot-clock { max-width: none; margin-top: 0; }
+.home-clock .dot-clock-date { padding-left: 0; }
+
+.home-daughter {
+  grid-area: cat;
+  margin-top: calc(9 * var(--row));
+}
+
+.home-daughter .grid-pic { --w: 20; --h: 8; }
+
+/* Not enough room beside the frame: clock and cat go below it, side by side */
+@container (max-width: 121.9ch) {
+  .home-hero-grid {
+    grid-template-columns: 38ch 38ch;
+    grid-template-areas: 'frame frame' 'clock cat';
+    row-gap: var(--row);
+    width: 76ch;
+    margin-left: max(0ch, round(down, (100% - 76ch) / 2, 1ch));
+  }
+
+  .home-clock,
+  .home-daughter { margin: 0 0 0 9ch; }
+}
+
+/* Narrower than the frame (phones): it fills the width and grows as tall as its text,
+   which rewraps to the columns that fit */
+@container (max-width: 75.9ch) {
+  .home-hero-grid {
+    grid-template-columns: 1fr;
+    grid-template-areas: 'frame' 'clock' 'cat';
+    width: auto;
+    margin-left: 0;
+  }
+
+  .home-frame { width: auto; height: auto; }
+  .home-tiles .home-frame .pbox-body { padding-inline: 2ch; }
+  .home-palette { margin-top: var(--row); }
+
+  .home-clock,
+  .home-daughter { margin: 0; }
+}
+
+/* Yiyi: on her own row */
+.home-yiyi { justify-self: start; }
+.home-yiyi .grid-pic { --w: 36; --h: 14; }
 
 /* Contributions box: as wide as the graph, no empty space on its right */
 .tile-contrib { justify-self: start; max-width: 100%; }
@@ -39,26 +138,18 @@
 /* The long dashed borders would otherwise stretch the box; let them follow the graph's width instead */
 .tile-contrib .pbox-edge { width: 0; min-width: 100%; }
 
-.contrib-total { margin-bottom: 10px; color: var(--text); }
+.contrib-total { color: var(--text); }
 .contrib-error { color: var(--error); }
 
-/* ASCII art gallery: its own full-width grid, three across on wide screens */
+/* ASCII art: no boxes, 36 columns each, as many across as fit */
 .art-tiles {
   grid-column: 1 / -1;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-  gap: 16px;
+  grid-template-columns: repeat(auto-fill, 36ch);
+  gap: var(--row) 3ch;
 }
 
-/* Boxes in a row share a height: center the art, keep the credit on the bottom line */
-.art-tiles .pbox-body { display: flex; }
-.art-tiles .tile-cat { flex: 1; display: flex; flex-direction: column; }
-.art-tiles .ascii-anim { margin-block: auto; }
+.art-tiles .grid-pic { --w: 36; --h: 11; }
 .art-credit { color: inherit; }
 .art-credit:hover,
 .art-credit:focus-visible { color: var(--text-bright); }
-
-/* Once the column wraps below the text, line it up on the left */
-@media (max-width: 900px) {
-  .tile-side { margin-left: 0; }
-}
