@@ -7,7 +7,7 @@ import DotClock from './DotClock';
 import BrailleArt, { brailleAspect } from './BrailleArt';
 import SymbolBox, { BOX_ACCENTS } from './SymbolBox';
 import PrintLines from './PrintLines';
-import { INFO, INTRO, SOCIALS } from './profile';
+import { INFO, INTRO, SOCIALS, TEACHING } from './profile';
 import ContributionGraph from './ContributionGraph';
 import { fetchContributions, GITHUB_URL } from './github';
 import { LINES as rcLogo, COLORS as rcColors } from './art/rcLogo';
@@ -123,6 +123,17 @@ const linkLines = (cols) => {
   });
 };
 
+// Teaching: per place, a header row (place and dates), the role and skills, then bullet points;
+// a blank row between places
+const teachingLines = () => TEACHING.flatMap(({ org, skills, role, dates, points }, i) => [
+  ...(i ? [''] : []),
+  <span className="teach-head"><span className="teach-org">{org}</span><span className="teach-dates">{dates}</span></span>,
+  <span><span className="teach-role">{role}</span> <span className="teach-skills">· {skills}</span></span>,
+  ...points.map((point) => <span className="teach-point">- {point}</span>),
+]);
+
+const FEATURED_LINES = [<span className="home-empty">nothing here yet</span>];
+
 const CONTRIB_ERROR = [<span className="contrib-error">github: could not load contributions, try again later</span>];
 
 // Animated pieces from ASCII Magic (MIT, see art/magic/README.md), all by the same artist,
@@ -186,8 +197,9 @@ const useCenterRows = () => {
 };
 
 // Dashboard parts print in order: logo, info, intro, then the color strip with the clock and
-// my daughter, yiyi, the art beside the frame with the links in it, contributions, then the prompt
-const LAST_STAGE = 7;
+// my daughter, yiyi, the art beside the frame with the links in it, teaching, github contributions,
+// featured projects, then the prompt
+const LAST_STAGE = 9;
 
 const HomeTerminal = () => {
   const skip = usePlayOnce('home');
@@ -245,7 +257,7 @@ const HomeTerminal = () => {
 
   // Follow the output down like a real terminal, ending at the live prompt. While the intro prints,
   // only scroll as far as the frame (the pictures beside it already have their space and may reach
-  // lower); once the contributions box prints, follow it down to the end.
+  // lower); once the teaching box prints, follow it down to the end.
   const endRef = useRef(null);
   const centerRef = useRef(null);
   useEffect(() => {
@@ -326,27 +338,39 @@ const HomeTerminal = () => {
           </div>
 
           {stage >= 6 && (
-            <SymbolBox className="tile tile-wide tile-contrib" accent={BOX_ACCENTS[5]} title={<h2 className="pbox-title">contributions</h2>}>
+            <SymbolBox className="tile tile-wide" accent={BOX_ACCENTS[1]} title={<h2 className="pbox-title">teaching</h2>}>
+              <PrintLines className="home-teaching" lines={teachingLines()} interval={40} animate={!skip} onProgress={advance(6)} />
+            </SymbolBox>
+          )}
+
+          {stage >= 7 && (
+            <SymbolBox className="tile tile-wide tile-contrib" accent={BOX_ACCENTS[5]} footer="github" title={<h2 className="pbox-title">github contributions</h2>}>
               {contrib ? (
                 <>
                   <div className="ide-line contrib-total">
                     <a className="term-link" href={GITHUB_URL} target="_blank" rel="noopener noreferrer">
                       {contrib.total.toLocaleString()}
-                    </a> contributions in the last year
+                    </a> contributions on GitHub in the last year
                   </div>
-                  <ContributionGraph weeks={contrib.weeks} animate={!skip} onProgress={advance(6)} />
+                  <ContributionGraph weeks={contrib.weeks} animate={!skip} onProgress={advance(7)} />
                 </>
               ) : contribFailed ? (
-                <PrintLines lines={CONTRIB_ERROR} animate={!skip} onProgress={advance(6)} />
+                <PrintLines lines={CONTRIB_ERROR} animate={!skip} onProgress={advance(7)} />
               ) : (
                 <div className="ide-line"><span className="boot-status">[..]</span> fetching contributions from github</div>
               )}
             </SymbolBox>
           )}
 
+          {stage >= 8 && (
+            <SymbolBox className="tile tile-wide" accent={BOX_ACCENTS[2]} title={<h2 className="pbox-title">featured projects</h2>}>
+              <PrintLines lines={FEATURED_LINES} animate={!skip} onProgress={advance(8)} />
+            </SymbolBox>
+          )}
+
         </div>
       )}
-      {stage >= 7 && <ShellInput path="home" />}
+      {stage >= LAST_STAGE && <ShellInput path="home" />}
       <div ref={endRef} />
     </>
   );

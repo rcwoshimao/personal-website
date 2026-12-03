@@ -163,6 +163,22 @@
 .tile-contrib .pbox-edge { width: 0; min-width: 100%; }
 
 .contrib-total { color: var(--text); }
+
+/* GitHub's own sizes (10px squares, 3px gaps): the graph only needs to be readable, not big */
+.tile-contrib .cg { --cell: 10px; --gap: 3px; }
+.tile-contrib .cg-grid,
+.tile-contrib .cg-legend { font-size: 11px; }
+
+/* Teaching: place on the left and dates on the right, then role and skills, then the bullets,
+   which wrap with a hanging indent so the text lines up after the dash */
+.teach-head { display: flex; justify-content: space-between; gap: 2ch; flex-wrap: wrap; }
+.teach-org { color: var(--text-bright); }
+.teach-dates { color: var(--muted); }
+.teach-role { color: var(--accent); }
+.teach-skills { color: var(--muted); }
+.teach-point { display: block; padding-left: 2ch; text-indent: -2ch; color: var(--text); }
+
+.home-empty { color: var(--muted); }
 .contrib-error { color: var(--error); }
 
 .art-credit { color: inherit; }
