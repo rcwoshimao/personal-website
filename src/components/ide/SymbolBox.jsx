@@ -1,7 +1,8 @@
 import './SymbolBox.css';
 
 // Long runs of border characters; CSS clips them to whatever width/height the box ends up.
-const DASHES = '-+*%$%*+'.repeat(40);
+// 4000 columns covers a full-width box at the browser's minimum zoom (25%) on very wide screens.
+const DASHES = '-+*%$%*+'.repeat(500);
 const PIPES = '|\n'.repeat(200);
 
 // The logo's main colors, for giving neighbouring boxes different hover colors

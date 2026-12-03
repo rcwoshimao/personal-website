@@ -5,7 +5,9 @@
       "Bash(ffmpeg -hide_banner -encoders)",
       "Bash(ffmpeg -hide_banner -loglevel error -y -i toyHarness_thumbnail.gif -c:v libwebp_anim -lossless 0 -q:v 75 -compression_level 6 -loop 0 toyHarness_thumbnail.webp)",
       "Bash(ffprobe -v error -select_streams v -show_entries stream=width,height -of csv=p=0 toyHarness_thumbnail.webp)",
-      "Bash(sort -t: -k3)"
+      "Bash(sort -t: -k3)",
+      "Bash(npx --no-install esbuild src/components/ide/HomeTerminal.jsx --loader:.jsx=jsx --log-level=error)",
+      "Bash(npx --no-install esbuild src/components/ide/HomeTerminal.jsx src/components/ide/terminalScroll.js --loader:.jsx=jsx --log-level=error --outdir=/private/tmp/claude-501/s/336675583460/scratchpad/esb)"
     ]
   }
 }

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { usePlayOnce } from './usePlayOnce';
-import { scrollTerminalToBottom } from './terminalScroll';
+import { scrollTerminalToReveal } from './terminalScroll';
 import Prompt from './Prompt';
 import ShellInput from './ShellInput';
 import DotClock from './DotClock';
@@ -34,9 +34,11 @@ const PROGRESS_DOTS = 5;
 
 // Everything on home sits on the terminal's character grid: widths in ch (one character),
 // heights in rows (one line), so text and pictures line up like real terminal output.
-// The intro frame's text area is FRAME_COLS characters wide (see .home-frame in the CSS), or
-// however many fit on narrow screens.
+// The intro frame stretches to fill the screen; its text area is measured (useColumns) and is
+// FRAME_COLS characters wide at the narrowest, or however many fit on small screens.
 const FRAME_COLS = 68;
+// Columns the frame adds around its text area: four of padding on each side (see .home-frame)
+const FRAME_PAD = 8;
 
 // Width in grid columns: emoji take two, the invisible emoji variation selector none
 const textWidth = (text) =>
@@ -132,28 +134,29 @@ const YIYI_ASPECT = brailleAspect(yiyi, 0.83);
 const artAspect = ({ meta }) => meta.cols / (2 * meta.rows);
 
 // A picture beside the frame: as wide as its column, as tall as its shape needs (rounded to whole rows,
-// see .home-side in the CSS)
-const SidePic = ({ aspect, caption, children }) => (
+// see .home-side in the CSS). Its space, caption included, is taken from the start so nothing moves
+// while home prints; the picture is drawn once `show` is set, the caption once `showCaption` is.
+const SidePic = ({ aspect, caption, show, showCaption = show, children }) => (
   <figure className="tile-cat">
-    <div className="grid-pic" style={{ '--aspect': aspect }}>{children}</div>
-    {caption && <figcaption>{caption}</figcaption>}
+    <div className="grid-pic" style={{ '--aspect': aspect }}>{show && children}</div>
+    {caption && <figcaption className={showCaption ? 'shown' : undefined}>{caption}</figcaption>}
   </figure>
 );
 
-const ArtPic = ({ piece }) => (
-  <SidePic aspect={artAspect(piece)}>
+const ArtPic = ({ piece, show }) => (
+  <SidePic aspect={artAspect(piece)} show={show}>
     <AsciiAnimation piece={piece} label={`${piece.meta.name}, animated ASCII art`} />
   </SidePic>
 );
 
-// The frame and the two picture columns are different heights: this moves the shorter ones down by
+// The middle stack (clock, frame, credit) and the two picture columns are different heights: this moves the shorter ones down by
 // whole rows so all three are centered on each other (only while they sit side by side, which the CSS
 // signals with --center: 1). Returns a callback ref for the grid.
 const useCenterRows = () => {
   const [el, setEl] = useState(null);
   useEffect(() => {
     if (!el) return undefined;
-    const items = () => [...el.querySelectorAll(':scope > .home-frame, :scope > .home-side')];
+    const items = () => [...el.querySelectorAll(':scope > .home-center, :scope > .home-side')];
     const layout = () => {
       const list = items();
       const sideBySide = getComputedStyle(el).getPropertyValue('--center').trim() === '1';
@@ -240,10 +243,14 @@ const HomeTerminal = () => {
   const typing = typed < COMMAND.length;
   const done = lines === BOOT_LINES.length;
 
-  // Follow the boot output down like a real terminal, ending at the live prompt
+  // Follow the output down like a real terminal, ending at the live prompt. While the intro prints,
+  // only scroll as far as the frame (the pictures beside it already have their space and may reach
+  // lower); once the contributions box prints, follow it down to the end.
   const endRef = useRef(null);
+  const centerRef = useRef(null);
   useEffect(() => {
-    scrollTerminalToBottom(endRef.current);
+    const printingIntro = done && stage < 6;
+    scrollTerminalToReveal(printingIntro ? centerRef.current : endRef.current);
   }, [typed, lines, progress, done, stage, printed, contrib, contribFailed]);
 
   return (
@@ -268,7 +275,8 @@ const HomeTerminal = () => {
           <div className="tile-wide home-hero">
             <div ref={heroRef} className="home-hero-grid">
               <div className="grid-row-probe" aria-hidden="true" />
-              {/* The clock, centered above the frame */}
+              {/* The clock, the frame and the art credit stay together in the middle column */}
+              <div ref={centerRef} className="home-center">
               <div className="home-clock"><DotClock /></div>
 
               <SymbolBox className="tile home-frame" accent={BOX_ACCENTS[0]} title={<h2 className="pbox-title">whoami</h2>}>
@@ -288,35 +296,32 @@ const HomeTerminal = () => {
                 )}
               </SymbolBox>
 
-              {/* Left of the frame: my daughter, then the galaxy and the hilbert curve */}
-              {stage >= 3 && (
-                <div className="home-side home-left">
-                  <SidePic aspect={DAUGHTER_ASPECT} caption={stage >= 4 && 'my daughter'}>
-                    <BrailleArt art={daughter} colors={daughterColors} label="my cat" squash={0.83} animate={!skip} onProgress={advance(3)} />
-                  </SidePic>
-                  {stage >= 5 && <ArtPic piece={galaxy} />}
-                  {stage >= 5 && <ArtPic piece={hilbert} />}
-                </div>
-              )}
-
-              {/* Right of the frame: yiyi, then the mandelbrot zoom and the earth */}
-              {stage >= 4 && (
-                <div className="home-side home-right">
-                  <SidePic aspect={YIYI_ASPECT} caption={stage >= 5 && <>17 years.<br />Not a fan of me.<br />Loved anyway.</>}>
-                    <BrailleArt art={yiyi} colors={yiyiColors} label="Yiyi, my old cat" squash={0.83} animate={!skip} onProgress={advance(4)} />
-                  </SidePic>
-                  {stage >= 5 && <ArtPic piece={mandelbrot} />}
-                  {stage >= 5 && <ArtPic piece={earth} />}
-                </div>
-              )}
-
-              {/* One credit for all the animated art, under the frame */}
+              {/* One credit for all the animated art, right under the frame */}
               {stage >= 5 && (
-                <div className="ide-line home-credit" style={{ marginLeft: centerOffset(textWidth(ART_CREDIT), 76) }}>
+                <div className="ide-line home-credit" style={{ marginLeft: centerOffset(textWidth(ART_CREDIT), cols + FRAME_PAD) }}>
                   animated ascii art by{' '}
                   <a className="art-credit" href={ART_SOURCE} target="_blank" rel="noopener noreferrer">Kailash · ASCII Magic</a>
                 </div>
               )}
+              </div>
+
+              {/* Left of the frame: my daughter, then the galaxy and the mandelbrot zoom */}
+              <div className="home-side home-left">
+                <SidePic aspect={DAUGHTER_ASPECT} caption="my daughter" show={stage >= 3} showCaption={stage >= 4}>
+                  <BrailleArt art={daughter} colors={daughterColors} label="my cat" squash={0.83} animate={!skip} onProgress={advance(3)} />
+                </SidePic>
+                <ArtPic piece={galaxy} show={stage >= 5} />
+                <ArtPic piece={mandelbrot} show={stage >= 5} />
+              </div>
+
+              {/* Right of the frame: yiyi, then the hilbert curve and the earth */}
+              <div className="home-side home-right">
+                <SidePic aspect={YIYI_ASPECT} caption={<>17 years.<br />Not a fan of me.<br />Loved anyway.</>} show={stage >= 4} showCaption={stage >= 5}>
+                  <BrailleArt art={yiyi} colors={yiyiColors} label="Yiyi, my old cat" squash={0.83} animate={!skip} onProgress={advance(4)} />
+                </SidePic>
+                <ArtPic piece={hilbert} show={stage >= 5} />
+                <ArtPic piece={earth} show={stage >= 5} />
+              </div>
             </div>
           </div>
 
