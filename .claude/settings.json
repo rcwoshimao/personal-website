@@ -7,7 +7,17 @@
       "Bash(ffprobe -v error -select_streams v -show_entries stream=width,height -of csv=p=0 toyHarness_thumbnail.webp)",
       "Bash(sort -t: -k3)",
       "Bash(npx --no-install esbuild src/components/ide/HomeTerminal.jsx --loader:.jsx=jsx --log-level=error)",
-      "Bash(npx --no-install esbuild src/components/ide/HomeTerminal.jsx src/components/ide/terminalScroll.js --loader:.jsx=jsx --log-level=error --outdir=/private/tmp/claude-501/s/336675583460/scratchpad/esb)"
+      "Bash(npx --no-install esbuild src/components/ide/HomeTerminal.jsx src/components/ide/terminalScroll.js --loader:.jsx=jsx --log-level=error --outdir=/private/tmp/claude-501/s/336675583460/scratchpad/esb)",
+      "Bash(pkill -f \"vite --port 5199\")",
+      "Bash(pkill -f \"remote-debugging-port=9333\")",
+      "Bash(cd /Users/rebeccachen/Desktop/personal-website/src/components/ide/art && grep -c \"<pre\" cat_computer.html; grep -o \"<script\\\\|@keyframes\\\\|animation\\\\|setInterval\\\\|frame\" cat_computer.html | sort | uniq -c; ls -la ~/Downloads 2>/dev/null | grep -i -E \"cat|computer|ascii\" | head)",
+      "Read(//Users/rebeccachen/Downloads/**)",
+      "Bash(ffprobe -v error -count_frames -select_streams v -show_entries stream=width,height,nb_read_frames,r_frame_rate -show_entries format=duration -of default=nw=1 ~/Downloads/cat_computer.gif)",
+      "Bash(ffprobe -v error -count_frames -show_entries stream=width,height,r_frame_rate,nb_read_frames -of default=nw=1 cat_computer_ascii.gif)",
+      "Bash(cp /private/tmp/claude-501/-Users-rebeccachen-Desktop-personal-website/e1d30d92-22e2-428c-9486-fc77e4fa5c26/scratchpad/cat_960_c24.mp4 src/components/ide/art/cat_computer.mp4 && grep -n \"^import\\\\|const advance\\\\|useRef\\\\|useEffect\" src/components/ide/HomeTerminal.jsx | head -30)"
+    ],
+    "additionalDirectories": [
+      "/Users/rebeccachen/Desktop/personal-website/src/components/ide/art"
     ]
   }
 }

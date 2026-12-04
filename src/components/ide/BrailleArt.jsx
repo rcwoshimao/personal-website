@@ -1,4 +1,4 @@
-import { useId, useMemo } from 'react';
+import { useEffect, useId, useMemo, useRef } from 'react';
 import { usePrinter } from './usePrinter';
 import './BrailleArt.css';
 
@@ -59,12 +59,19 @@ export const brailleAspect = (art, squash = 1) => {
 // at a time like terminal output. `colors` maps color indexes to CSS colors; `squash` scales the
 // vertical dot spacing (fonts usually space braille dots wider than tall).
 // `onProgress(shown, done)` fires after each line so the parent can scroll or chain the next part.
-const BrailleArt = ({ art, colors, label, squash = 1, interval = 8, animate = true, onProgress, className = '' }) => {
+// `backdrop`: a color to fill behind the dots, so the terminal doesn't show through the gaps.
+// `dot`: dot radius as a share of the dot spacing. Bigger dots cover more of the picture, so it
+// looks brighter and fuller; at 0.5 neighboring dots touch.
+// `canvas`: draw on a canvas instead, for detailed art with tens of thousands of loose dots, which
+// would be too many SVG elements to stay smooth.
+const BrailleArt = ({ canvas, ...props }) => (canvas ? <BrailleCanvas {...props} /> : <BrailleSvg {...props} />);
+
+const BrailleSvg = ({ art, colors, label, squash = 1, interval = 8, animate = true, onProgress, className = '', backdrop, dot = 0.4 }) => {
   const { dots, blocks, blockColors, cols, lines } = useMemo(() => parse(art), [art]);
   // Several rows per step: browsers can't run timers fast enough to print one row at a time quickly
   const shown = usePrinter(lines, { interval, step: 5, animate, onProgress });
   const cellY = CELL * squash;
-  const r = Math.min(CELL, cellY) * 0.4;
+  const r = Math.min(CELL, cellY) * dot;
   const colorStyle = (color) => (color != null ? { fill: colors[color] } : undefined);
   const patternId = `braille-${useId().replace(/:/g, '')}-`;
 
@@ -75,6 +82,7 @@ const BrailleArt = ({ art, colors, label, squash = 1, interval = 8, animate = tr
       role="img"
       aria-label={label}
     >
+      {backdrop && <rect width="100%" height="100%" fill={backdrop} />}
       {blocks.length > 0 && (
         <defs>
           {/* One full ⣿ cell of dots per color, tiled across blocks */}
@@ -114,6 +122,78 @@ const BrailleArt = ({ art, colors, label, squash = 1, interval = 8, animate = tr
       ))}
     </svg>
   );
+};
+
+// The same art drawn on a canvas, sized to its box on screen (times the screen's pixel density) so
+// it stays sharp without a huge bitmap. Rows are drawn as they print; a resize redraws them all.
+const BrailleCanvas = ({ art, colors, label, squash = 1, interval = 8, animate = true, onProgress, className = '', backdrop, dot = 0.4 }) => {
+  const { dots, blocks, cols, lines } = useMemo(() => parse(art), [art]);
+  const shown = usePrinter(lines, { interval, step: 5, animate, onProgress });
+  const cellY = CELL * squash;
+  const artW = cols * CELL;
+  const artH = lines * 4 * cellY;
+  const canvasRef = useRef(null);
+  const drawn = useRef(0); // rows drawn so far
+  const shownRef = useRef(shown);
+  shownRef.current = shown;
+
+  // Loose dots and full-cell blocks, as dots grouped by row
+  const rows = useMemo(() => {
+    const byRow = Array.from({ length: lines }, () => []);
+    dots.forEach((d) => byRow[d.row].push(d));
+    blocks.forEach(({ row, col, len, color }) => {
+      for (let c = col; c < col + len; c++) {
+        BRAILLE_DOTS.forEach(([, dx, dy]) => byRow[row].push({ x: c * 2 + dx, y: row * 4 + dy, color }));
+      }
+    });
+    return byRow;
+  }, [dots, blocks, lines]);
+
+  const drawRows = (from, to) => {
+    const ctx = canvasRef.current.getContext('2d');
+    const r = Math.min(CELL, cellY) * dot;
+    for (let row = from; row < to; row++) {
+      rows[row].forEach(({ x, y, color }) => {
+        ctx.fillStyle = color != null ? colors[color] : '#fff';
+        ctx.beginPath();
+        ctx.arc(x * CELL + CELL / 2, y * cellY + cellY / 2, r, 0, Math.PI * 2);
+        ctx.fill();
+      });
+    }
+  };
+
+  // Size the bitmap to the box, then draw the background and every row printed so far
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    const redraw = () => {
+      const scale = (canvas.clientWidth * (window.devicePixelRatio || 1)) / artW;
+      if (!scale) return;
+      canvas.width = Math.round(artW * scale);
+      canvas.height = Math.round(artH * scale);
+      const ctx = canvas.getContext('2d');
+      ctx.setTransform(scale, 0, 0, scale, 0, 0);
+      if (backdrop) {
+        ctx.fillStyle = backdrop;
+        ctx.fillRect(0, 0, artW, artH);
+      }
+      drawRows(0, shownRef.current);
+      drawn.current = shownRef.current;
+    };
+    redraw();
+    const observer = new ResizeObserver(redraw);
+    observer.observe(canvas);
+    return () => observer.disconnect();
+  }, [rows, artW, artH, backdrop, dot]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Draw newly printed rows
+  useEffect(() => {
+    if (shown > drawn.current && canvasRef.current.width) {
+      drawRows(drawn.current, shown);
+      drawn.current = shown;
+    }
+  }, [shown]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  return <canvas ref={canvasRef} className={`braille-art ${className}`} role="img" aria-label={label} />;
 };
 
 export default BrailleArt;

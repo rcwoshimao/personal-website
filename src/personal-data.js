@@ -115,6 +115,13 @@ export const design_stack = [
 
 export const projectsData = [
   {
+    name: "System design notes",
+    shortDescription: "Notes on system design",
+    link: "https://rc-woshimao.notion.site/System-design-notes-3561b338692f8063839aec2849653741",
+    keywords: ["Notes"],
+    time: "FA 2026"
+  },
+  {
     image: groundControl_thumbnail,
     name: "Ground Control",
     shortDescription: "Winner of First place @ HackWashU 2026",

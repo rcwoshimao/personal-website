@@ -13,6 +13,7 @@ import { fetchContributions, GITHUB_URL } from './github';
 import { LINES as rcLogo, COLORS as rcColors } from './art/rcLogo';
 import { LINES as daughter, COLORS as daughterColors } from './art/daughter';
 import { LINES as yiyi, COLORS as yiyiColors } from './art/yiyi';
+import catComputer from './art/cat_computer.mp4';
 import AsciiAnimation from './AsciiAnimation';
 import * as earth from './art/magic/earth-rotating';
 import * as galaxy from './art/magic/spiral-galaxy';
@@ -142,7 +143,28 @@ const ART_CREDIT = 'animated ascii art by Kailash · ASCII Magic';
 const ART_SOURCE = 'https://github.com/kailashsr38/ascii-magic-art/tree/main';
 const DAUGHTER_ASPECT = brailleAspect(daughter, 0.83);
 const YIYI_ASPECT = brailleAspect(yiyi, 0.83);
+const CAT_COMPUTER_ASPECT = 960 / 964; // the video's width over height
 const artAspect = ({ meta }) => meta.cols / (2 * meta.rows);
+
+// A short muted video on loop. Pauses while scrolled out of view; when the visitor prefers reduced
+// motion it stays on its first frame. `onReady` fires once it can show a frame (or fails to load).
+const LoopVideo = ({ src, label, onReady }) => {
+  const ref = useRef(null);
+  useEffect(() => {
+    const video = ref.current;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) video.play().catch(() => {});
+      else video.pause();
+    });
+    observer.observe(video);
+    return () => observer.disconnect();
+  }, []);
+  return (
+    <video ref={ref} className="loop-video" src={src} aria-label={label} role="img"
+      muted loop playsInline preload="auto" onLoadedData={onReady} onError={onReady} />
+  );
+};
 
 // A picture beside the frame: as wide as its column, as tall as its shape needs (rounded to whole rows,
 // see .home-side in the CSS). Its space, caption included, is taken from the start so nothing moves
@@ -154,9 +176,9 @@ const SidePic = ({ aspect, caption, show, showCaption = show, children }) => (
   </figure>
 );
 
-const ArtPic = ({ piece, show }) => (
+const ArtPic = ({ piece, show, backdrop }) => (
   <SidePic aspect={artAspect(piece)} show={show}>
-    <AsciiAnimation piece={piece} label={`${piece.meta.name}, animated ASCII art`} />
+    <AsciiAnimation piece={piece} label={`${piece.meta.name}, animated ASCII art`} backdrop={backdrop} />
   </SidePic>
 );
 
@@ -198,8 +220,8 @@ const useCenterRows = () => {
 
 // Dashboard parts print in order: logo, info, intro, then the color strip with the clock and
 // my daughter, yiyi, the art beside the frame with the links in it, teaching, github contributions,
-// featured projects, then the prompt
-const LAST_STAGE = 9;
+// featured projects, the cat at the computer, then the prompt
+const LAST_STAGE = 10;
 
 const HomeTerminal = () => {
   const skip = usePlayOnce('home');
@@ -320,7 +342,7 @@ const HomeTerminal = () => {
               {/* Left of the frame: my daughter, then the galaxy and the mandelbrot zoom */}
               <div className="home-side home-left">
                 <SidePic aspect={DAUGHTER_ASPECT} caption="my daughter" show={stage >= 3} showCaption={stage >= 4}>
-                  <BrailleArt art={daughter} colors={daughterColors} label="my cat" squash={0.83} animate={!skip} onProgress={advance(3)} />
+                  <BrailleArt art={daughter} colors={daughterColors} label="my cat" squash={0.83} backdrop="#000" dot={0.48} animate={!skip} onProgress={advance(3)} />
                 </SidePic>
                 <ArtPic piece={galaxy} show={stage >= 5} />
                 <ArtPic piece={mandelbrot} show={stage >= 5} />
@@ -329,9 +351,9 @@ const HomeTerminal = () => {
               {/* Right of the frame: yiyi, then the hilbert curve and the earth */}
               <div className="home-side home-right">
                 <SidePic aspect={YIYI_ASPECT} caption={<>17 years.<br />Not a fan of me.<br />Loved anyway.</>} show={stage >= 4} showCaption={stage >= 5}>
-                  <BrailleArt art={yiyi} colors={yiyiColors} label="Yiyi, my old cat" squash={0.83} animate={!skip} onProgress={advance(4)} />
+                  <BrailleArt art={yiyi} colors={yiyiColors} label="Yiyi, my old cat" squash={0.83} backdrop="#000" dot={0.48} animate={!skip} onProgress={advance(4)} />
                 </SidePic>
-                <ArtPic piece={hilbert} show={stage >= 5} />
+                <ArtPic piece={hilbert} show={stage >= 5} backdrop={false} />
                 <ArtPic piece={earth} show={stage >= 5} />
               </div>
             </div>
@@ -366,6 +388,15 @@ const HomeTerminal = () => {
             <SymbolBox className="tile tile-wide" accent={BOX_ACCENTS[2]} title={<h2 className="pbox-title">featured projects</h2>}>
               <PrintLines lines={FEATURED_LINES} animate={!skip} onProgress={advance(8)} />
             </SymbolBox>
+          )}
+
+          {/* Sign-off: a cat at the computer, centered, as a looping video */}
+          {stage >= 9 && (
+            <figure className="tile-wide tile-cat home-computer">
+              <div className="grid-pic" style={{ '--aspect': CAT_COMPUTER_ASPECT }}>
+                <LoopVideo src={catComputer} label="A cat at the computer" onReady={() => advance(9)(0, true)} />
+              </div>
+            </figure>
           )}
 
         </div>

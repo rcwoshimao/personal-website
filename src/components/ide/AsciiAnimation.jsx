@@ -9,12 +9,18 @@ const CELL_H = 16;
 // Shade blocks are drawn as filled cells so they tile without gaps
 const BLOCKS = { '█': 1, '▓': 0.75, '▒': 0.5, '░': 0.25 };
 
-const draw = (ctx, frame, palette, ink) => {
+const draw = (ctx, frame, palette, ink, backdrop) => {
   const text = typeof frame === 'string' ? frame : frame.text;
   const colors = typeof frame === 'string' ? '' : frame.color;
   const rows = text.split('\n');
   const colorRows = colors.split('\n');
+  // The pieces are made for black: paint it first (unless `backdrop` is off) so blanks and the
+  // see-through shade blocks fade to black, not to the terminal's color
   ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+  if (backdrop) {
+    ctx.fillStyle = '#000';
+    ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+  }
   rows.forEach((row, y) => {
     for (let x = 0; x < row.length; x++) {
       const ch = row[x];
@@ -34,7 +40,8 @@ const draw = (ctx, frame, palette, ink) => {
 
 // Plays an ASCII Magic piece ({ meta, default: create }) at its own frame rate.
 // Pauses while scrolled out of view; shows a single still frame when the visitor prefers reduced motion.
-const AsciiAnimation = ({ piece, label }) => {
+// `backdrop`: draw on black (the default), or straight on the terminal when false.
+const AsciiAnimation = ({ piece, label, backdrop = true }) => {
   const canvasRef = useRef(null);
   const { cols, rows, fps, palette } = piece.meta;
 
@@ -52,7 +59,7 @@ const AsciiAnimation = ({ piece, label }) => {
     const render = piece.default();
 
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      draw(ctx, render(2), palette, ink);
+      draw(ctx, render(2), palette, ink, backdrop);
       return undefined;
     }
 
@@ -64,7 +71,7 @@ const AsciiAnimation = ({ piece, label }) => {
       raf = requestAnimationFrame(tick);
       if (!visible || now - last < 1000 / fps) return;
       last = now;
-      draw(ctx, render((now - start) / 1000), palette, ink);
+      draw(ctx, render((now - start) / 1000), palette, ink, backdrop);
     };
     const observer = new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; });
     observer.observe(canvas);
@@ -73,7 +80,7 @@ const AsciiAnimation = ({ piece, label }) => {
       cancelAnimationFrame(raf);
       observer.disconnect();
     };
-  }, [piece]);
+  }, [piece, backdrop]);
 
   return (
     <canvas
