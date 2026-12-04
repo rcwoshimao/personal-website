@@ -27,7 +27,14 @@
       "Bash(rm -f /tmp/x; cd /Users/rebeccachen/Desktop/personal-website && npx vite build 2>&1 | grep -E \"built in|error\" ; ls build/v1 && git status --short | grep -v \"^?? public/v1\" ; ls ~/Library/Caches/ms-playwright 2>/dev/null | head -3)",
       "Read(//Users/rebeccachen/Library/Caches/**)",
       "Bash(python3 scripts/make-dzi.py src/assets/CSE_20_Concept_Summary_downscaled.png cse20)",
-      "Bash(python3 scripts/make-dzi.py src/assets/CSE_101_Graphs_Concept_Summary.png cse101)"
+      "Bash(python3 scripts/make-dzi.py src/assets/CSE_101_Graphs_Concept_Summary.png cse101)",
+      "Bash(npm init *)",
+      "Bash(npm i *)",
+      "Bash(npx playwright *)",
+      "Bash(node shot.mjs)",
+      "Bash(git -C /Users/rebeccachen/Desktop/personal-website worktree remove --force /private/tmp/claude-501/s/287931061423/scratchpad/v1)",
+      "Bash(git -C /Users/rebeccachen/Desktop/personal-website worktree list)",
+      "Bash(git -C /Users/rebeccachen/Desktop/personal-website status --short public/v1)"
     ],
     "additionalDirectories": [
       "/Users/rebeccachen/Desktop/personal-website/src/components/ide/art",

@@ -199,7 +199,7 @@ export const projectsData = [
       image: cse20_thumbnail,
       name: "CSE 20",
       shortDescription: "Discrete Mathematics",
-      link: "/projects/cse20map",
+      link: "/notes-map.html?map=cse20",
       keywords: ["Coursework", "Concept Map", "Notes"],
       time: "SP 2023"
   },
@@ -207,7 +207,7 @@ export const projectsData = [
       image: "https://lh3.googleusercontent.com/iZwB2p3rX7D7h-4QWSmKXy-_4FBRVCB8A8vrGwQduZzqfU-1ZMewoumgw3HOTiOsrN3Ax_vnOuUGRFnWuIbGoOWpAnpCoxGqvxg",
       name: "CSE 101",
       shortDescription: "Design and Analysis of Algorithms",
-      link: "/projects/cse101map",
+      link: "/notes-map.html?map=cse101",
       keywords: ["Coursework", "Concept Map", "Notes"],
       time: "FA 2024"
   },

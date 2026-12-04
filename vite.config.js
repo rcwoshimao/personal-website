@@ -34,6 +34,10 @@ export default defineConfig(({ mode }) => {
   return {
     build: {
       outDir: 'build',
+      // notes-map.html is a separate page (the concept-map viewer), so OpenSeadragon stays out of the main bundle
+      rollupOptions: {
+        input: { main: 'index.html', notesMap: 'notes-map.html' },
+      },
     },
     plugins: [react(), steamApi(env), v1Fallback()],
   };

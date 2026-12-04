@@ -1,0 +1,33 @@
+/* Colors match src/components/ide/theme.css */
+html, body {
+  margin: 0;
+  height: 100%;
+  background: #0c262d;
+  color: #e6edf3;
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  font-size: 13px;
+}
+
+body { display: flex; flex-direction: column; }
+
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 8px 14px;
+  border-bottom: 1px solid #142a40;
+  flex: none;
+}
+
+.back { color: #e6edf3; text-decoration: none; opacity: 0.8; }
+.back:hover { opacity: 1; text-decoration: underline; }
+.title { font-weight: 700; }
+.hint { margin-left: auto; opacity: 0.55; }
+
+#viewer { flex: 1; min-height: 0; background: #172c39; }
+
+.missing { padding: 24px; opacity: 0.8; }
+
+@media (max-width: 600px) {
+  .hint { display: none; }
+}
