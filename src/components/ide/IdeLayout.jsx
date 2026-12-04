@@ -8,6 +8,8 @@ import {
   VscArrowLeft, VscArrowRight, VscChevronDown, VscError, VscWarning, VscGlobe,
   VscLayout, VscLayoutSidebarLeft, VscLayoutPanel, VscLayoutSidebarRight,
 } from 'react-icons/vsc';
+import { FaGithub, FaLinkedin, FaFileLines, FaPenNib } from 'react-icons/fa6';
+import { SOCIALS } from './profile';
 import ShellInput from './ShellInput';
 import StatusKeycast from './StatusKeycast';
 import Starfield from './Starfield';
@@ -42,6 +44,9 @@ const TREE = {
     { id: 'blog', label: 'blog.md', icon: VscBook, page: true },
   ],
 };
+
+// Icons for the status bar links, by SOCIALS label
+const SOCIAL_ICONS = { github: FaGithub, linkedin: FaLinkedin, resume: FaFileLines, blog: FaPenNib };
 
 const NODES = {};
 const index = (node) => {
@@ -236,17 +241,29 @@ const IdeLayout = () => {
         </section>
       </div>
 
-      <footer className="ide-statusbar" aria-hidden="true">
-        <span className="ide-status-item">
+      {/* VS Code style status bar: decorative items, plus my links, which are real and one click from any page */}
+      <footer className="ide-statusbar">
+        <span className="ide-status-item ide-status-deco" aria-hidden="true">
           <VscSourceControl />
           main
         </span>
-        <span className="ide-status-item">
+        <span className="ide-status-item ide-status-deco" aria-hidden="true">
           <VscError /> 0
           <VscWarning /> 0
         </span>
         <StatusKeycast />
-        <span className="ide-status-item ide-status-right">
+        <nav className="ide-status-links" aria-label="links">
+          {SOCIALS.map(({ label, href }) => {
+            const Icon = SOCIAL_ICONS[label];
+            return (
+              <a key={label} className="ide-status-link" href={href} target="_blank" rel="noopener noreferrer">
+                {Icon && <Icon aria-hidden="true" />}
+                {label}
+              </a>
+            );
+          })}
+        </nav>
+        <span className="ide-status-item ide-status-deco" aria-hidden="true">
           <VscGlobe />
           <span className="ide-status-label">Connected to The World</span>
         </span>

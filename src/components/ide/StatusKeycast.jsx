@@ -38,7 +38,7 @@ const StatusKeycast = () => {
   }, []);
 
   return (
-    <span className="ide-status-item keycast">
+    <span className="ide-status-item keycast" aria-hidden="true">
       <VscRecordKeys className="keycast-icon" />
       {keys.map(({ id, label }) => (
         <span key={id} className="keycast-key">{label}</span>

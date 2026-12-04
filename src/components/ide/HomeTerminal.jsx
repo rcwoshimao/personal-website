@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import { useContext, useEffect, useRef, useState } from 'react';
+import { ShellContext } from './shellContext';
 import { usePlayOnce } from './usePlayOnce';
 import { scrollTerminalToReveal } from './terminalScroll';
 import Prompt from './Prompt';
@@ -233,6 +234,7 @@ const LAST_STAGE = 10;
 
 const HomeTerminal = () => {
   const skip = usePlayOnce('home');
+  const { open } = useContext(ShellContext);
   const [typed, setTyped] = useState(skip ? COMMAND.length : 0);
   const [lines, setLines] = useState(skip ? BOOT_LINES.length : 0);
   const [progress, setProgress] = useState(skip ? PROGRESS_DOTS : 0);
@@ -371,13 +373,20 @@ const HomeTerminal = () => {
           {stage >= 6 && (
             <div className="tile-wide home-split">
               <div className="home-featured-col">
-                <h2 className="ide-line ls-comment home-featured-title"># featured projects</h2>
+                <h2 className="ide-line ls-comment home-featured-title">Featured Projects</h2>
                 <PrintLines lines={FEATURED_LINES} interval={120} animate={!skip} onProgress={advance(6)}
                   className="ls-output home-featured" lineClassName="home-featured-item" />
+                {/* Opens the projects tab; the hint teaches the command that does the same */}
+                {stage >= 7 && (
+                  <div className="ide-line home-all-projects">
+                    <button className="term-link" onClick={() => open('projects')}>→ see all projects</button>
+                    <span className="ls-comment"> # or type: cd projects</span>
+                  </div>
+                )}
               </div>
               <div className="home-right-col">
                 {stage >= 7 && (
-                  <SymbolBox className="tile" accent={BOX_ACCENTS[1]} title={<h2 className="pbox-title">teaching</h2>}>
+                  <SymbolBox className="tile" accent={BOX_ACCENTS[1]} title={<h2 className="pbox-title">Teaching Experience</h2>}>
                     <PrintLines className="home-teaching" lines={teachingLines()} interval={40} animate={!skip} onProgress={advance(7)} />
                   </SymbolBox>
                 )}

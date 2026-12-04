@@ -10,6 +10,10 @@ import { prefersReducedMotion } from './usePlayOnce';
 
 const MAX_INPUT = 100;
 
+// Scrollback: only the newest commands stay on the page, so repeating one forever can't pile up output
+const MAX_HISTORY = 30;
+const keepRecent = (entries) => entries.slice(-MAX_HISTORY);
+
 // Typing speed for a command that types itself (`initial`), and for a question rolling out
 const TYPE_MS = 60;
 const ROLL_MS = 20;
@@ -54,7 +58,9 @@ const Question = ({ question, choices, picked, selected, status, onPick, rollOut
 // Touch devices get a static prompt (they will use tappable suggestions instead), but can still
 // tap a question's choices. `initial` is a command that types itself out on arrival, then runs.
 const ShellInput = ({ path, initial }) => {
-  const shell = useContext(ShellContext);
+  // Commands get the UI actions plus the folder they run in (e.g. `ls` lists this folder)
+  const ui = useContext(ShellContext);
+  const shell = { ...ui, path };
   const [isTouch] = useState(() => window.matchMedia('(pointer: coarse)').matches);
   const [animate] = useState(() => !prefersReducedMotion());
   const [value, setValue] = useState('');
@@ -152,7 +158,8 @@ const ShellInput = ({ path, initial }) => {
     if (e.key !== 'Enter') return;
     const command = value.trim();
     if (command) remember(command);
-    setHistory([...history, { input: value, result: command ? runCommand(command, shell) : null }]);
+    const result = command ? runCommand(command, shell) : null;
+    setHistory(result?.clear ? [] : keepRecent([...history, { input: value, result }]));
     setValue('');
     setBrowsing(null);
   };

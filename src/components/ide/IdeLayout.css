@@ -413,19 +413,51 @@
   gap: 4px;
 }
 
-.ide-status-right { margin-left: auto; }
-
 .ide-statusbar {
   user-select: none;
   display: flex;
   align-items: center;
   gap: 14px;
-  height: 30px;
+  height: 38px;
   padding: 0 14px;
   background: var(--sidebar);
   border-top: 1px solid var(--border);
   color: var(--text);
-  font-size: 12px;
+  font-size: 13px;
+}
+
+/* Links: pushed right, before "Connected to The World" */
+.ide-status-links {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  margin-left: auto;
+  min-width: 0;
+}
+
+.ide-status-link {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--accent);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.ide-status-link svg { font-size: 14px; }
+
+.ide-status-link:hover,
+.ide-status-link:focus-visible {
+  color: var(--text-bright);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  outline: none;
+}
+
+/* Narrow screens: the links matter most, so the decorative items make room for them */
+@media (max-width: 760px) {
+  .ide-status-deco { display: none; }
+  .ide-status-links { margin-inline: auto; gap: 14px; }
 }
 
 /* Mobile: sidebar becomes a slide-out drawer */
@@ -481,4 +513,27 @@
 .ide ::selection {
   background: var(--selection);
   color: var(--bg);
+}
+
+/* `ls` output: file names in columns, like a real terminal */
+.ls-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(26ch, 1fr));
+  column-gap: 2ch;
+}
+
+/* Long names end in … (the full name shows on hover) */
+.ls-grid > * {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ls-file {
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
 }

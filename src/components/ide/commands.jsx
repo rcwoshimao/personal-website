@@ -80,6 +80,42 @@ const FILES = new Set([
   ...projectsData.flatMap(({ name }) => [`${tagSlug(name)}.exe`, `projects/${tagSlug(name)}.exe`]),
 ]);
 
+// What `ls` prints in a folder with nothing in it; each repeat gets a little more exasperated
+const EMPTY_LS = [
+  ['nothing to list. this folder is empty ¯\\_(ツ)_/¯', 'try: cd projects'],
+  ['still empty.'],
+  ["i promise it's empty."],
+  ['(╯°□°)╯︵ ┻━┻  there is nothing here'],
+  ['┬─┬ノ( º _ ºノ)  ok i put the table back. still empty though'],
+];
+let emptyLsCount = 0;
+
+// The files of the misc folder, opened as tabs when clicked
+const MISC_FILES = [
+  { file: 'ucsd-courses.md', page: 'misc/ucsd-courses' },
+  { file: 'tech-resources.md', page: 'misc/tech-resources' },
+];
+
+// `ls` in projects: every project as a clickable file name, optionally filtered by --tag=<tag>
+const listProjects = (args) => {
+  const tagArg = args.find((a) => a.startsWith('--tag='));
+  const tag = tagArg?.slice('--tag='.length).toLowerCase();
+  const projects = tag
+    ? projectsData.filter(({ keywords = [] }) => keywords.some((k) => tagSlug(k) === tag))
+    : projectsData;
+  if (!projects.length) return fail(`ls: no projects tagged '${tag}'`);
+  return [
+    <div className="ls-grid">
+      {projects.map(({ name, link }) => (
+        <a key={name} className="term-link" href={link} target="_blank" rel="noopener noreferrer" title={`${tagSlug(name)}.exe`}>
+          {tagSlug(name)}.exe
+        </a>
+      ))}
+    </div>,
+    `${projects.length} item${projects.length === 1 ? '' : 's'}`,
+  ];
+};
+
 export const COMMANDS = {
   HELP: {
     description: 'list available commands',
@@ -102,6 +138,32 @@ export const COMMANDS = {
       shell.open(page);
       return [];
     },
+  },
+
+  LS: {
+    description: 'list what is in this folder (in projects: ls --tag=<tag>)',
+    run: (args, shell) => {
+      if (shell.path === 'projects') return listProjects(args);
+      if (shell.path === 'misc') {
+        return [
+          <div className="ls-grid">
+            {MISC_FILES.map(({ file, page }) => (
+              <button key={file} type="button" className="term-link ls-file" onClick={() => shell.open(page)}>
+                {file}
+              </button>
+            ))}
+          </div>,
+        ];
+      }
+      const lines = EMPTY_LS[Math.min(emptyLsCount, EMPTY_LS.length - 1)];
+      emptyLsCount++;
+      return lines;
+    },
+  },
+
+  CLEAR: {
+    description: 'clear the commands typed so far',
+    run: () => ({ lines: [], clear: true }),
   },
 
   DISCOMBOBULATE: {

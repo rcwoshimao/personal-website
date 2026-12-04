@@ -199,10 +199,22 @@
 .art-credit:focus-visible { color: var(--text-bright); }
 
 /* Featured projects: the projects page's boxes, under a shell-comment heading */
-.home-featured-title { font: inherit; margin: 0; }
+/* Section heading: the project names' dotted display font, bigger, two rows tall so the grid stays aligned */
+.home-featured-title {
+  font: inherit;
+  margin: 0;
+  font-size: 26px;
+  line-height: calc(2 * var(--row));
+  /* The mono font's readability tweaks would distort the dotted font (same as .pbox-title) */
+  font-size-adjust: none;
+  -webkit-text-stroke: 0;
+}
+/* `.ide` keeps it above the theme's font reset, like .pbox-title */
+.ide .home-featured-title { font-family: var(--font-display); color: var(--text-bright); }
 .home-featured { margin: 0; }
 .home-featured > .home-featured-item { display: flex; min-width: 0; }
 .home-featured-item > .pbox { flex: 1; }
+.home-all-projects { margin-top: var(--row); }
 
 /* Featured projects | teaching and github: the projects stack in a fixed column, the rest stacks beside them.
    When there's no room for both side by side, the right column wraps below */

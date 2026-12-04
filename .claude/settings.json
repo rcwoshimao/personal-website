@@ -34,7 +34,9 @@
       "Bash(node shot.mjs)",
       "Bash(git -C /Users/rebeccachen/Desktop/personal-website worktree remove --force /private/tmp/claude-501/s/287931061423/scratchpad/v1)",
       "Bash(git -C /Users/rebeccachen/Desktop/personal-website worktree list)",
-      "Bash(git -C /Users/rebeccachen/Desktop/personal-website status --short public/v1)"
+      "Bash(git -C /Users/rebeccachen/Desktop/personal-website status --short public/v1)",
+      "Bash(grep -v \"^--$\")",
+      "Bash(grep -n \"LS: {\\\\|CLEAR: {\\\\|title={\\\\`\" src/components/ide/commands.jsx)"
     ],
     "additionalDirectories": [
       "/Users/rebeccachen/Desktop/personal-website/src/components/ide/art",
