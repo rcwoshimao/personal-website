@@ -6,6 +6,8 @@
   min-width: 0;
   color: var(--text);
   line-height: var(--line-height);
+  /* A light veil over the starfield; the terminal's text halo (IdeLayout.css) does most of the readability work */
+  background: color-mix(in srgb, var(--bg) var(--pbox-veil, 30%), transparent);
 }
 
 .pbox:hover,

@@ -29,7 +29,7 @@
 .ide {
   /* Surfaces */
   --bg: #172c39;
-  --sidebar: #0c262d;
+  --sidebar: #091012;
   --tabs: var(--sidebar);
   --tab-active: var(--bg);
   --border: #142a40;
@@ -38,7 +38,7 @@
   /* Text */
   --text: #e6edf3;
   --text-bright: #ffffff;
-  --muted: rgba(230, 237, 243, 0.45);
+  --muted: #9db8d9; /* dusty blue; solid, so the starfield can't show through it */
   --terminal-text: #aeffeb;
 
   /* Accent and states */
@@ -52,6 +52,13 @@
   --path: #cb84a7;
   --ok: #3794ff;    /* command succeeded mark */
   --error: #e7c0c0; /* command failed mark */
+
+  /* Text halo over the starfield: near-black layers, a tight one for crisp edges and wider ones to dim nearby stars */
+  --text-halo:
+    0 0 1px rgba(0, 0, 0, 0.9),
+    0 0 2px rgba(0, 0, 0, 0.9),
+    0 0 4px rgba(0, 0, 0, 0.8),
+    0 0 8px rgba(0, 0, 0, 0.7);
 
   /* Decoration */
   --tree-line: #1f3b55;                   /* sidebar branch lines */

@@ -282,7 +282,8 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 0 10px 0 16px;
+  /* Roomy trailing space after the label, like VS Code's tabs */
+  padding: 0 32px 0 16px;
   font-size: 13px;
   border-right: 1px solid var(--border);
   border-top: 1px solid transparent;
@@ -303,6 +304,8 @@
   display: grid;
   place-items: center;
   padding: 2px;
+  /* Pulled into the trailing space, so closable tabs aren't wider than the rest by a whole button */
+  margin-right: -18px;
   border-radius: 4px;
   opacity: 0;
 }
@@ -332,6 +335,8 @@
   padding: 0 16px 16px;
   overflow-y: auto;
   color: var(--terminal-text);
+  /* Dark halo around every character (boxes included), so the starfield behind doesn't break up the text */
+  text-shadow: var(--text-halo);
 }
 
 .ide-line {

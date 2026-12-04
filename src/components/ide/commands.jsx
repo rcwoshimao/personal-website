@@ -133,8 +133,8 @@ export const COMMANDS = {
   },
 
   REWIND: {
-    description: 'visit my old website',
-    hidden: true,
+    description: 'revisit an older design of my personal website',
+    hidden: false,
     run: () =>
       ask('travel back to the old version of this site?', ['y', 'n'], (choice) => {
         if (choice === 'n') return ['ok, staying in the present'];

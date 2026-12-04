@@ -17,6 +17,7 @@ a.pbox-title:focus-visible {
   /* Same color the box border turns on hover */
   background-color: var(--box-accent, var(--accent));
   color: #000;
+  text-shadow: none; /* the box's dark halo would smudge black text on the highlight */
   text-decoration: underline;
   text-underline-offset: 3px;
 }
