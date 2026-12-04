@@ -24,15 +24,20 @@ const ProjectCard = ({ project, index = 0, activeTag, onTag }) => {
       )}
       <p className="pbox-desc">{shortDescription}</p>
       <p className="pbox-tags">
-        {keywords.map((k) => (
-          <button
-            key={k}
-            className={`pbox-tag ${activeTag === k ? 'is-active' : ''}`}
-            onClick={() => onTag(k)}
-          >
-            #{tagSlug(k)}
-          </button>
-        ))}
+        {/* Tags filter the list when there is one (onTag); otherwise they're plain labels */}
+        {keywords.map((k) =>
+          onTag ? (
+            <button
+              key={k}
+              className={`pbox-tag ${activeTag === k ? 'is-active' : ''}`}
+              onClick={() => onTag(k)}
+            >
+              #{tagSlug(k)}
+            </button>
+          ) : (
+            <span key={k} className="pbox-tag">#{tagSlug(k)}</span>
+          )
+        )}
       </p>
     </SymbolBox>
   );

@@ -9,6 +9,9 @@ import SymbolBox, { BOX_ACCENTS } from './SymbolBox';
 import PrintLines from './PrintLines';
 import { INFO, INTRO, SOCIALS, TEACHING } from './profile';
 import ContributionGraph from './ContributionGraph';
+import { projectsData } from '../../personal-data';
+import ProjectCard from './ProjectCard';
+import './ProjectsTerminal.css';
 import { fetchContributions, GITHUB_URL } from './github';
 import { LINES as rcLogo, COLORS as rcColors } from './art/rcLogo';
 import { LINES as daughter, COLORS as daughterColors } from './art/daughter';
@@ -133,7 +136,12 @@ const teachingLines = () => TEACHING.flatMap(({ org, skills, role, dates, points
   ...points.map((point) => <span className="teach-point">- {point}</span>),
 ]);
 
-const FEATURED_LINES = [<span className="home-empty">nothing here yet</span>];
+// Featured projects, by name from the projects list, as the same boxes the projects page shows,
+// printed one box at a time
+const FEATURED = ['System design notes', 'Ground Control', 'Toy Harness'];
+const FEATURED_LINES = FEATURED.map((name) => projectsData.find((p) => p.name === name))
+  .filter(Boolean)
+  .map((project, i) => <ProjectCard project={project} index={i} />);
 
 const CONTRIB_ERROR = [<span className="contrib-error">github: could not load contributions, try again later</span>];
 
@@ -219,8 +227,8 @@ const useCenterRows = () => {
 };
 
 // Dashboard parts print in order: logo, info, intro, then the color strip with the clock and
-// my daughter, yiyi, the art beside the frame with the links in it, teaching, github contributions,
-// featured projects, the cat at the computer, then the prompt
+// my daughter, yiyi, the art beside the frame with the links in it, featured projects, then teaching
+// and github contributions beside them, the cat at the computer, then the prompt
 const LAST_STAGE = 10;
 
 const HomeTerminal = () => {
@@ -359,35 +367,40 @@ const HomeTerminal = () => {
             </div>
           </div>
 
+          {/* Featured projects in a column on the left; teaching, then github contributions, on the right */}
           {stage >= 6 && (
-            <SymbolBox className="tile tile-wide" accent={BOX_ACCENTS[1]} title={<h2 className="pbox-title">teaching</h2>}>
-              <PrintLines className="home-teaching" lines={teachingLines()} interval={40} animate={!skip} onProgress={advance(6)} />
-            </SymbolBox>
-          )}
-
-          {stage >= 7 && (
-            <SymbolBox className="tile tile-wide tile-contrib" accent={BOX_ACCENTS[5]} footer="github" title={<h2 className="pbox-title">github contributions</h2>}>
-              {contrib ? (
-                <>
-                  <div className="ide-line contrib-total">
-                    <a className="term-link" href={GITHUB_URL} target="_blank" rel="noopener noreferrer">
-                      {contrib.total.toLocaleString()}
-                    </a> contributions on GitHub in the last year
-                  </div>
-                  <ContributionGraph weeks={contrib.weeks} animate={!skip} onProgress={advance(7)} />
-                </>
-              ) : contribFailed ? (
-                <PrintLines lines={CONTRIB_ERROR} animate={!skip} onProgress={advance(7)} />
-              ) : (
-                <div className="ide-line"><span className="boot-status">[..]</span> fetching contributions from github</div>
-              )}
-            </SymbolBox>
-          )}
-
-          {stage >= 8 && (
-            <SymbolBox className="tile tile-wide" accent={BOX_ACCENTS[2]} title={<h2 className="pbox-title">featured projects</h2>}>
-              <PrintLines lines={FEATURED_LINES} animate={!skip} onProgress={advance(8)} />
-            </SymbolBox>
+            <div className="tile-wide home-split">
+              <div className="home-featured-col">
+                <h2 className="ide-line ls-comment home-featured-title"># featured projects</h2>
+                <PrintLines lines={FEATURED_LINES} interval={120} animate={!skip} onProgress={advance(6)}
+                  className="ls-output home-featured" lineClassName="home-featured-item" />
+              </div>
+              <div className="home-right-col">
+                {stage >= 7 && (
+                  <SymbolBox className="tile" accent={BOX_ACCENTS[1]} title={<h2 className="pbox-title">teaching</h2>}>
+                    <PrintLines className="home-teaching" lines={teachingLines()} interval={40} animate={!skip} onProgress={advance(7)} />
+                  </SymbolBox>
+                )}
+                {stage >= 8 && (
+                  <SymbolBox className="tile tile-contrib" accent={BOX_ACCENTS[5]} footer="github" title={<h2 className="pbox-title">github contributions</h2>}>
+                    {contrib ? (
+                      <>
+                        <div className="ide-line contrib-total">
+                          <a className="term-link" href={GITHUB_URL} target="_blank" rel="noopener noreferrer">
+                            {contrib.total.toLocaleString()}
+                          </a> contributions on GitHub in the last year
+                        </div>
+                        <ContributionGraph weeks={contrib.weeks} animate={!skip} onProgress={advance(8)} />
+                      </>
+                    ) : contribFailed ? (
+                      <PrintLines lines={CONTRIB_ERROR} animate={!skip} onProgress={advance(8)} />
+                    ) : (
+                      <div className="ide-line"><span className="boot-status">[..]</span> fetching contributions from github</div>
+                    )}
+                  </SymbolBox>
+                )}
+              </div>
+            </div>
           )}
 
           {/* Sign-off: a cat at the computer, centered, as a looping video */}

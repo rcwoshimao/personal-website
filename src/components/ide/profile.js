@@ -30,9 +30,8 @@ export const TEACHING = [
     role: 'Instructional Assistant, CSE 150B',
     dates: 'Mar 2026 - Jun 2026',
     points: [
-      'Held weekly office hours for 10+ students, helping them debug Python implementations of A* search, minimax with alpha-beta pruning, Monte Carlo Tree Search, and reinforcement learning agents in game-based projects (i.e. 2048, Blackjack, Gomoku, Sudoku).',
-      'Explained core AI concepts, including heuristic, constraint, multi-armed bandits, and propositional/first-order logic inference, to help students reason through algorithm design and efficiency trade-offs.',
-      'Proctored midterm and final exams for 200+ students and worked with the instructor and TA team on course logistics and student support.',
+      'Intro to AI through games: students build agents for 2048, Blackjack, Gomoku and Sudoku.',
+      'Covers A* search, minimax with alpha-beta pruning, Monte Carlo Tree Search, reinforcement learning, multi-armed bandits and logic inference.',
     ],
   },
   {
@@ -41,9 +40,8 @@ export const TEACHING = [
     role: 'Tech Fellow (Teaching Assistant), iOS 101, TIPS 102',
     dates: 'Jun 2023 - Nov 2023, Apr 2025 - Jun 2025',
     points: [
-      'Mentored and supported 200+ students in CodePath’s iOS development and Technical Interview Prep (TIPS) courses through live sessions, code reviews, and 1:1 support.',
-      'Facilitated mock interviews and taught algorithmic problem-solving using the STAROL framework (Situation, Task, Action, Result, Optimization, Learning) to help students structure interview responses.',
-      'Recruited 45+ students through campus outreach and faculty presentations; consistently rated 4.35/5 by student feedback across two cohorts.',
+      'iOS 101: building iOS apps in Swift.',
+      'TIPS 102: technical interview prep, with data structures, algorithms and mock interviews using the STAROL framework.',
     ],
   },
   {
@@ -52,9 +50,8 @@ export const TEACHING = [
     role: 'Instructional Assistant, DSC 10, DSC 40A',
     dates: 'Sep 2024 - Mar 2025',
     points: [
-      'Provided 40+ hours of in-person instruction weekly to support 1000+ students in Python programming, data analysis, and foundational topics including loss functions, linear regression, feature engineering, gradient descent, probability, combinatorics, and Naive Bayes.',
-      'Designed and co-created 50+ problem sets in LaTeX to enhance learning and exam preparation.',
-      'Assessed and graded weekly assignments, dedicating 6+ hours to providing actionable feedback, tracking student progress, and leveraging course feedback to enhance curriculum effectiveness.',
+      'DSC 10: Python programming and data analysis.',
+      'DSC 40A: the math behind ML, including loss functions, linear regression, gradient descent, probability, combinatorics and Naive Bayes.',
     ],
   },
   {
@@ -63,10 +60,8 @@ export const TEACHING = [
     role: 'Mentor',
     dates: 'Sep 2022 - Mar 2025',
     points: [
-      'Worked closely with founder Dr. Chase to align mentorship practices with the foundation’s mission to expand access to higher education.',
-      'Provided individualized mentorship to rising high school seniors throughout the full college application cycle, including personal statement development, financial aid applications, and platform navigation.',
-      'Designed and implemented a structured weekly workshop schedule to streamline essay drafting, deadline management, and school research.',
-      'Achieved a 100% success rate with all mentees gaining admission to target universities.',
+      'Guides rising high school seniors through college applications: personal statements, financial aid and school research.',
+      'Weekly workshops on essay drafting and deadlines.',
     ],
   },
 ];

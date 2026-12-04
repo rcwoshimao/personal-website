@@ -10,6 +10,7 @@ import {
 } from 'react-icons/vsc';
 import ShellInput from './ShellInput';
 import StatusKeycast from './StatusKeycast';
+import Starfield from './Starfield';
 import { ShellContext } from './shellContext';
 import HomeTerminal from './HomeTerminal';
 import ProjectsTerminal from './ProjectsTerminal';
@@ -145,6 +146,7 @@ const IdeLayout = () => {
 
   return (
     <div className="ide" style={{ '--sidebar-width': `${sidebarWidth}px`, ...fontVars(FONT) }}>
+      <Starfield />
       {/* Decorative VS Code title bar; nothing here is interactive */}
       <header className="ide-titlebar" aria-hidden="true">
         <div className="ide-titlebar-center">

@@ -13,6 +13,21 @@ const steamApi = (env) => ({
   },
 });
 
+// The archived old site lives prebuilt in public/v1. Its page routes (/v1, /v1/projects, ...)
+// all load public/v1/index.html, like the /v1 rewrite in vercel.json does in production.
+const v1Fallback = () => {
+  const rewrite = (req, _res, next) => {
+    const path = req.url.split('?')[0];
+    if (/^\/v1(\/|$)/.test(path) && !/\.[a-z0-9]+$/i.test(path)) req.url = '/v1/index.html';
+    next();
+  };
+  return {
+    name: 'v1-fallback',
+    configureServer: (server) => void server.middlewares.use(rewrite),
+    configurePreviewServer: (server) => void server.middlewares.use(rewrite),
+  };
+};
+
 export default defineConfig(({ mode }) => {
   // '' loads every variable in .env, not only VITE_ ones (they stay on the dev server, never in the bundle)
   const env = loadEnv(mode, process.cwd(), '');
@@ -20,6 +35,6 @@ export default defineConfig(({ mode }) => {
     build: {
       outDir: 'build',
     },
-    plugins: [react(), steamApi(env)],
+    plugins: [react(), steamApi(env), v1Fallback()],
   };
 });

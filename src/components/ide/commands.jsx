@@ -132,6 +132,24 @@ export const COMMANDS = {
       }),
   },
 
+  REWIND: {
+    description: 'visit my old website',
+    hidden: true,
+    run: () =>
+      ask('travel back to the old version of this site?', ['y', 'n'], (choice) => {
+        if (choice === 'n') return ['ok, staying in the present'];
+        return {
+          lines: [
+            '$ git checkout v1',
+            'HEAD is now at ef865ad finished adding new project',
+            '◀◀ rewinding ...',
+          ],
+          // Same tab, so the browser's back button returns here
+          after: () => window.location.assign('/v1/'),
+        };
+      }),
+  },
+
   MIAO: {
     description: 'miao',
     run: () => ['HELLO NIAONAIAOAAOAOAO'],

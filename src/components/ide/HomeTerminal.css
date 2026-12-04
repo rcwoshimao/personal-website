@@ -157,16 +157,19 @@
   .home-credit { margin-left: 0 !important; }
 }
 
-/* Contributions box: as wide as the graph, no empty space on its right */
-.tile-contrib { justify-self: start; max-width: 100%; }
-
-/* The long dashed borders would otherwise stretch the box; let them follow the graph's width instead */
-.tile-contrib .pbox-edge { width: 0; min-width: 100%; }
-
 .contrib-total { color: var(--text); }
 
-/* GitHub's own sizes (10px squares, 3px gaps): the graph only needs to be readable, not big */
-.tile-contrib .cg { --cell: 10px; --gap: 3px; }
+/* Contributions box: as wide as its column, like teaching above it. The weeks share the width,
+   each square as tall as it is wide, so the graph grows and shrinks with the box. Below 4px
+   squares it stops shrinking and scrolls sideways instead */
+.tile-contrib .cg { --gap: 3px; }
+.tile-contrib .cg-inner { width: auto; }
+.tile-contrib .cg-grid {
+  grid-template-columns: auto repeat(var(--weeks), minmax(4px, 1fr));
+  grid-template-rows: auto repeat(7, auto);
+}
+.tile-contrib .cg-grid .cg-cell { width: auto; height: auto; aspect-ratio: 1; border-radius: 2px; }
+.tile-contrib .cg-legend { --cell: 10px; }
 .tile-contrib .cg-grid,
 .tile-contrib .cg-legend { font-size: 11px; }
 
@@ -194,3 +197,21 @@
 .art-credit { color: inherit; }
 .art-credit:hover,
 .art-credit:focus-visible { color: var(--text-bright); }
+
+/* Featured projects: the projects page's boxes, under a shell-comment heading */
+.home-featured-title { font: inherit; margin: 0; }
+.home-featured { margin: 0; }
+.home-featured > .home-featured-item { display: flex; min-width: 0; }
+.home-featured-item > .pbox { flex: 1; }
+
+/* Featured projects | teaching and github: the projects stack in a fixed column, the rest stacks beside them.
+   When there's no room for both side by side, the right column wraps below */
+.home-split {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--row) 3ch;
+}
+.home-featured-col { flex: 0 0 40ch; max-width: 100%; }
+.home-featured-col .ls-output { grid-template-columns: minmax(0, 1fr); gap: var(--row); }
+.home-right-col { flex: 1 1 50ch; min-width: 0; display: flex; flex-direction: column; gap: var(--row); }

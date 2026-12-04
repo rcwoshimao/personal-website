@@ -16,6 +16,7 @@ import candles_thumbnail from "./assets/projectThumbnails/candles_thumbnail.webp
 import digitalYearbook_thumbnail from "./assets/projectThumbnails/digital_yearbook_thumbnail.webp"; 
 import groundControl_thumbnail from "./assets/projectThumbnails/groundControl_thumbnail.webp";
 import toyHarness_thumbnail from "./assets/projectThumbnails/toyHarness_thumbnail.webp";
+import systemDesign_thumbnail from "./assets/projectThumbnails/systemDesign_thumbnail.webp";
 
 export {pfp}; 
 
@@ -115,6 +116,7 @@ export const design_stack = [
 
 export const projectsData = [
   {
+    image: systemDesign_thumbnail,
     name: "System design notes",
     shortDescription: "Notes on system design",
     link: "https://rc-woshimao.notion.site/System-design-notes-3561b338692f8063839aec2849653741",

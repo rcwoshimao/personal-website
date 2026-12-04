@@ -7,6 +7,24 @@ a.pbox-title::after {
 
 a.pbox-title:focus-visible { outline: none; }
 
+/* Link affordance: highlight + underline the title (the stretched link means this fires anywhere on the card) */
+a.pbox-title {
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+a.pbox-title:hover,
+a.pbox-title:focus-visible {
+  /* Same color the box border turns on hover */
+  background-color: var(--box-accent, var(--accent));
+  color: #000;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  a.pbox-title { transition: none; }
+}
+
 .pbox-img {
   display: block;
   width: 100%;
@@ -50,3 +68,7 @@ a.pbox-title:focus-visible { outline: none; }
   text-underline-offset: 3px;
   outline: none;
 }
+
+/* Plain-label tags sit under the title link, so clicking them opens the project */
+span.pbox-tag { z-index: auto; }
+span.pbox-tag:hover { color: var(--accent); text-decoration: none; }

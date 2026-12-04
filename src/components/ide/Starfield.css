@@ -1,0 +1,12 @@
+/* Sits behind the IDE's content; the opaque panels (sidebar, tabs, bars) cover it,
+   so it shows through the terminal area. Low opacity keeps text readable. */
+.starfield {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  /* .ide is position: fixed (its own stacking context), so -1 lands above its background, below everything else */
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0.70;
+}

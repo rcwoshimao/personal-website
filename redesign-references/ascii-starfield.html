@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>ASCII starfield</title>
+<style>
+  body { margin: 0; background: #07080f; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh; font-family: system-ui, sans-serif; color: #9aa3c7; }
+  #sky { margin: 0; color: #cfd6ff; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12px; line-height: 1.15; white-space: pre; }
+  .controls { display: flex; gap: 14px; align-items: center; margin-top: 14px; font-size: 13px; flex-wrap: wrap; }
+  button { background: transparent; color: #cfd6ff; border: 1px solid #39405e; border-radius: 6px; padding: 4px 10px; cursor: pointer; }
+</style>
+</head>
+<body>
+<pre id="sky"></pre>
+<div class="controls">
+  <label>Twinkle speed <input type="range" id="spd" min="0.2" max="3" step="0.1" value="1" /></label>
+  <label>Stars <input type="range" id="cnt" min="40" max="400" step="10" value="180" /></label>
+  <button id="pl">Hide planets</button>
+</div>
+
+<script>
+// ---- grid size (in characters) ----
+const W = 96, H = 30;
+const sky = document.getElementById('sky');
+
+// Star glyphs from dimmest to brightest (index 0 = invisible)
+const glyphs = [' ', '.', '·', '+', '*', '✦'];
+// Shading ramp for planets, dark -> bright
+const ramp = ' .:-=+*#%@';
+
+let stars = [], speed = 1, showPlanets = true, t = 0, meteor = null;
+
+// ---- stars: each gets its own position, phase, speed, max brightness, tint ----
+function mkStars(n) {
+  stars = [];
+  for (let i = 0; i < n; i++) {
+    const r = Math.random();
+    stars.push({
+      x: Math.random() * W | 0,
+      y: Math.random() * H | 0,
+      ph: Math.random() * Math.PI * 2,   // phase offset -> stars don't blink in sync
+      sp: 0.3 + Math.random() * 1.2,     // individual twinkle speed
+      b: 0.3 + Math.random() * 0.7,      // peak brightness
+      c: r < 0.15 ? [255, 210, 160]      // a few warm stars
+       : r < 0.30 ? [170, 200, 255]      // a few blue stars
+       : [230, 235, 255]                 // mostly white
+    });
+  }
+}
+mkStars(180);
+
+// ---- planets: center (in cells), radius, base color, optional ring ----
+const planets = [
+  { cx: 20, cy: 20, r: 6,   col: [232, 150, 90],  ring: false },
+  { cx: 72, cy: 9,  r: 4.2, col: [130, 175, 235], ring: true  },
+];
+
+function frame() {
+  t += 0.05 * speed;
+
+  // character + color buffers
+  const ch = Array.from({ length: H }, () => Array(W).fill(' '));
+  const co = Array.from({ length: H }, () => Array(W).fill(null));
+
+  // 1) twinkling stars
+  for (const s of stars) {
+    const tw = 0.5 + 0.5 * Math.sin(t * s.sp + s.ph); // 0..1 oscillation
+    const v = s.b * tw * tw;                           // squared -> longer dim periods
+    const gi = Math.min(glyphs.length - 1, Math.floor(v * glyphs.length));
+    if (gi === 0) continue;
+    const k = 0.35 + 0.65 * v;
+    ch[s.y][s.x] = glyphs[gi];
+    co[s.y][s.x] = s.c.map(c => c * k | 0);
+  }
+
+  // 2) shaded planets (Lambert lighting on a sphere)
+  if (showPlanets) {
+    const L = [-0.6, -0.45, 0.66]; // light direction (upper-left, toward viewer)
+    for (const p of planets) {
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+        const dx = (x - p.cx) * 0.5;   // *0.5: characters are ~2x taller than wide
+        const dy = y - p.cy;
+        const d2 = dx * dx + dy * dy;
+
+        // ring: a thin ellipse band, hidden where it passes behind the planet
+        if (p.ring) {
+          const e = (dx / (p.r * 2)) ** 2 + (dy / (p.r * 0.42)) ** 2;
+          const front = dy >= 0 || d2 >= p.r * p.r;
+          if (e > 0.62 && e < 1 && front) {
+            ch[y][x] = e > 0.8 ? '-' : '=';
+            co[y][x] = [205, 190, 150];
+            continue;
+          }
+        }
+
+        // sphere body
+        if (d2 < p.r * p.r) {
+          const z = Math.sqrt(p.r * p.r - d2);                         // surface depth
+          const lum = Math.max(0, (dx * L[0] + dy * L[1] + z * L[2]) / p.r); // normal · light
+          ch[y][x] = ramp[Math.min(ramp.length - 1, 1 + Math.floor(lum * (ramp.length - 1)))];
+          const k = 0.25 + 0.75 * lum;
+          co[y][x] = p.col.map(c => c * k | 0);
+        }
+      }
+    }
+  }
+
+  // 3) occasional shooting star with a fading tail
+  if (!meteor && Math.random() < 0.006) meteor = { x: 10 + Math.random() * 60, y: Math.random() * 8, life: 0 };
+  if (meteor) {
+    meteor.life++;
+    for (let i = 0; i < 8; i++) {
+      const x = Math.round(meteor.x + meteor.life * 1.6 - i * 1.6);
+      const y = Math.round(meteor.y + meteor.life * 0.5 - i * 0.5);
+      if (x >= 0 && x < W && y >= 0 && y < H) {
+        const k = 1 - i / 8;
+        ch[y][x] = i === 0 ? '*' : '\\';
+        co[y][x] = [255 * k | 0, 255 * k | 0, 255 * k | 0];
+      }
+    }
+    if (meteor.life > 40) meteor = null;
+  }
+
+  // 4) render: one colored <span> per visible character
+  let out = '';
+  for (let y = 0; y < H; y++) {
+    for (let x = 0; x < W; x++) {
+      const c = co[y][x];
+      out += c ? `<span style="color:rgb(${c})">${ch[y][x]}</span>` : ' ';
+    }
+    out += '\n';
+  }
+  sky.innerHTML = out;
+}
+
+// ---- controls ----
+document.getElementById('spd').oninput = e => speed = +e.target.value;
+document.getElementById('cnt').oninput = e => mkStars(+e.target.value);
+const pb = document.getElementById('pl');
+pb.onclick = () => { showPlanets = !showPlanets; pb.textContent = showPlanets ? 'Hide planets' : 'Show planets'; };
+
+frame();
+setInterval(frame, 50); // ~20 fps
+</script>
+</body>
+</html>
