@@ -1,6 +1,7 @@
 """Cut a large image into Deep Zoom (DZI) tiles for the OpenSeadragon viewer (notes-map.html).
 
 Usage: python3 scripts/make-dzi.py <image> <name>
+  e.g. python3 scripts/make-dzi.py scripts/map-sources/cse20.png cse20
 Writes public/maps/<name>.dzi and public/maps/<name>_files/<level>/<col>_<row>.webp
 """
 import math

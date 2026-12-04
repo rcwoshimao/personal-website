@@ -1,0 +1,102 @@
+.pbox {
+  --edge: var(--muted);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  color: var(--text);
+  line-height: var(--line-height);
+  /* A light veil over the starfield; the terminal's text halo (App.css) does most of the readability work */
+  background: color-mix(in srgb, var(--bg) var(--pbox-veil, 30%), transparent);
+}
+
+.pbox:hover,
+.pbox:focus-within {
+  --edge: var(--box-accent, var(--accent));
+}
+
+/* Top and bottom borders */
+.pbox-edge {
+  display: flex;
+  color: var(--edge);
+  white-space: nowrap;
+  transition: color 0.2s ease;
+}
+
+.pbox-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding: 0 1ch;
+  color: var(--text-bright);
+  text-decoration: none;
+  margin: 0;
+  font-size: 18px;
+  font-weight: normal;
+  /* The mono font's readability tweaks would distort the dotted font */
+  font-size-adjust: none;
+  -webkit-text-stroke: 0;
+}
+
+/* Dotted display font; `.ide` keeps it above the theme's font reset, whatever order the CSS loads in */
+.ide .pbox-title { font-family: var(--font-display); }
+
+/* Keep the border characters vertically centered against the larger title */
+.pbox-edge:first-child { align-items: center; }
+
+.pbox-footer {
+  flex-shrink: 0;
+  padding: 0 1ch;
+  color: var(--path);
+}
+
+.pbox-fill {
+  flex: 1;
+  min-width: 2ch;
+  overflow: hidden;
+}
+
+/* Body with | sides */
+.pbox-body {
+  position: relative;
+  flex: 1;
+  padding: 0.6em 2ch;
+  letter-spacing: var(--letter-spacing);
+}
+
+.pbox-side {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1ch;
+  overflow: hidden;
+  white-space: pre;
+  line-height: 1.2;
+  letter-spacing: 0;
+  color: var(--edge);
+  transition: color 0.2s ease;
+}
+
+.pbox-side-left { left: 0; }
+.pbox-side-right { right: 0; }
+
+/* Dashboard grid of boxes (home, misc) */
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 16px;
+  margin: 16px 0 20px;
+}
+
+.tile { animation: fade-up 0.3s ease both; }
+
+.tile-wide { grid-column: 1 / -1; }
+
+/* Label column for key: value rows */
+.tile-key { display: inline-block; width: 7ch; color: var(--accent); }
+
+@media (prefers-reduced-motion: reduce) {
+  .pbox-edge,
+  .pbox-side { transition: none; }
+  .tile { animation: none; }
+}
