@@ -12,7 +12,7 @@ export const BOX_ACCENTS = [1, 14, 11, 10, 15, 13].map((i) => `var(--logo-${i})`
 // +---[ title ]------+
 // |  content         |
 // +-------[ footer ]-+
-// `title` is rendered as given (give it the pbox-title class); `footer` is optional.
+// `title` is rendered as given (give it the pbox-title class); `footer` (text or e.g. a link) is optional.
 // `accent` is the border color on hover (any CSS color); defaults to the theme accent.
 const SymbolBox = ({ title, footer, accent, className = '', children }) => (
   <article className={`pbox ${className}`} style={accent ? { '--box-accent': accent } : undefined}>
@@ -30,17 +30,17 @@ const SymbolBox = ({ title, footer, accent, className = '', children }) => (
       {children}
     </div>
 
-    <div className="pbox-edge" aria-hidden="true">
-      <span>+</span>
-      <span className="pbox-fill">{DASHES}</span>
+    <div className="pbox-edge">
+      <span aria-hidden="true">+</span>
+      <span className="pbox-fill" aria-hidden="true">{DASHES}</span>
       {footer ? (
         <>
-          <span>[</span>
+          <span aria-hidden="true">[</span>
           <span className="pbox-footer">{footer}</span>
-          <span>]--+</span>
+          <span aria-hidden="true">]--+</span>
         </>
       ) : (
-        <span>+</span>
+        <span aria-hidden="true">+</span>
       )}
     </div>
   </article>

@@ -1,8 +1,34 @@
-/* Stretch the title link over the whole card */
-a.pbox-title::after {
-  content: '';
-  position: absolute;
-  inset: 0;
+/* Desktop: stretch the title link over the whole card, above the body so a click anywhere opens it.
+   Touch screens skip this: only the title and "view project" open the project there. */
+@media (hover: hover) and (pointer: fine) {
+  a.pbox-title::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+  }
+}
+
+/* "view project" in the bottom edge: white like the title, filled in with the box's color while the card is hovered */
+.pbox-view {
+  position: relative;
+  z-index: 2;
+  color: var(--text-bright);
+  text-decoration: none;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.pbox:hover .pbox-view,
+.pbox-view:active {
+  background-color: var(--box-accent, var(--accent));
+  color: #000;
+  text-shadow: none;
+}
+
+/* The date, at the start of the tags row */
+.pbox-time {
+  color: var(--path);
+  margin-right: 1ch;
 }
 
 a.pbox-title:focus-visible { outline: none; }
@@ -23,7 +49,8 @@ a.pbox-title:focus-visible {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  a.pbox-title { transition: none; }
+  a.pbox-title,
+  .pbox-view { transition: none; }
 }
 
 .pbox-img {
@@ -57,7 +84,7 @@ a.pbox-title:focus-visible {
 /* Above the stretched title link */
 .pbox-tag {
   position: relative;
-  z-index: 1;
+  z-index: 2;
   color: var(--accent);
 }
 

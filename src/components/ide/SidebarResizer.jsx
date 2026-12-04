@@ -1,6 +1,6 @@
 import { useRef } from 'react';
 
-export const SIDEBAR_DEFAULT = 250;
+export const SIDEBAR_DEFAULT = 290;
 const MIN = 180;
 const MAX = 480;
 const STEP = 10;

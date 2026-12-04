@@ -2,14 +2,20 @@ import { tagSlug } from './tags';
 import SymbolBox, { BOX_ACCENTS } from './SymbolBox';
 import './ProjectCard.css';
 
-// A project in a symbol box: gif, description and tags, with its date in the footer.
-// The title link stretches over the whole box; tag buttons sit above it so they stay clickable.
+// A project in a symbol box: gif, description, date and tags, with a "view project" link in the footer.
+// On desktop the title link stretches over the whole box (tag buttons sit above it so they stay
+// clickable); on touch screens only the title and "view project" open it, to avoid misclicks while scrolling.
 const ProjectCard = ({ project, index = 0, activeTag, onTag }) => {
   const { image, name, shortDescription, link, keywords = [], time } = project;
 
   return (
     <SymbolBox
-      footer={time}
+      footer={
+        // The title is the link screen readers and the keyboard use; this one is for the eyes and fingers
+        <a className="pbox-view" href={link} target="_blank" rel="noopener noreferrer" tabIndex={-1} aria-hidden="true">
+          view project →
+        </a>
+      }
       accent={BOX_ACCENTS[index % BOX_ACCENTS.length]}
       title={
         <a className="pbox-title" href={link} target="_blank" rel="noopener noreferrer">
@@ -24,6 +30,7 @@ const ProjectCard = ({ project, index = 0, activeTag, onTag }) => {
       )}
       <p className="pbox-desc">{shortDescription}</p>
       <p className="pbox-tags">
+        {time && <span className="pbox-time">{time}</span>}
         {/* Tags filter the list when there is one (onTag); otherwise they're plain labels */}
         {keywords.map((k) =>
           onTag ? (

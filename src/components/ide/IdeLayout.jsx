@@ -19,6 +19,7 @@ import ProjectsTerminal from './ProjectsTerminal';
 import MiscTerminal from './MiscTerminal';
 import { CoursesTerminal, ResourcesTerminal } from './MiscPages';
 import { tagSlug } from './tags';
+import { BOX_ACCENTS } from './SymbolBox';
 import { FONT, fontVars } from './fonts';
 import { projectsData } from '../../personal-data';
 import './IdeLayout.css';
@@ -48,9 +49,12 @@ const TREE = {
 // Icons for the status bar links, by SOCIALS label
 const SOCIAL_ICONS = { github: FaGithub, linkedin: FaLinkedin, resume: FaFileLines, blog: FaPenNib };
 
+// Each item (top to bottom) gets the next color of the project boxes, used for its highlight and tab
 const NODES = {};
+let accentIndex = 0;
 const index = (node) => {
   NODES[node.id] = node;
+  if (node.id !== 'root') node.accent = BOX_ACCENTS[accentIndex++ % BOX_ACCENTS.length];
   node.children?.forEach(index);
 };
 index(TREE);
@@ -70,7 +74,7 @@ const TreeNode = ({ node, active, expanded, onOpen, onToggle, className = '' }) 
 
   return (
     <li className={`tree-node ${className}`}>
-      <div className={`tree-row ${active === node.id ? 'is-active' : ''}`}>
+      <div className={`tree-row ${active === node.id ? 'is-active' : ''}`} style={{ '--item-accent': node.accent }}>
         {isFolder && (
           <button
             className={`tree-chevron ${isOpen ? 'is-open' : ''}`}
@@ -175,7 +179,8 @@ const IdeLayout = () => {
       <div className="ide-main">
         <nav className={`ide-sidebar ${drawerOpen ? 'is-open' : ''}`}>
           <div className="ide-sidebar-title">EXPLORER</div>
-          <ul className="tree">
+          {/* The branch lines to the open page take that page's color */}
+          <ul className="tree" style={{ '--path-accent': NODES[active]?.accent }}>
             <TreeNode
               node={TREE}
               active={active}
@@ -201,6 +206,7 @@ const IdeLayout = () => {
                 role="tab"
                 aria-selected={active === id}
                 className={`ide-tab ${active === id ? 'is-active' : ''}`}
+                style={{ '--item-accent': NODES[id].accent }}
                 onClick={() => setActive(id)}
               >
                 <Icon className="ide-tab-icon" />

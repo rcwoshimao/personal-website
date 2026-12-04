@@ -106,7 +106,7 @@
 
 /* Sidebar */
 .ide-sidebar {
-  width: var(--sidebar-width, 250px);
+  width: var(--sidebar-width, 290px);
   flex-shrink: 0;
   background: var(--sidebar);
   border-right: 1px solid var(--border);
@@ -119,7 +119,7 @@
   position: absolute;
   top: 0;
   bottom: 0;
-  left: calc(var(--sidebar-width, 250px) - 3px);
+  left: calc(var(--sidebar-width, 290px) - 3px);
   z-index: 5;
   width: 6px;
   cursor: col-resize;
@@ -152,16 +152,17 @@
 
 .ide-sidebar-title {
   padding: 4px 16px 8px;
-  font-size: 10px;
+  font-size: 12px;
   letter-spacing: 0.08em;
   color: var(--muted);
 }
 
 /* Branched tree */
 .tree {
-  --row: 26px;
+  --row: 32px;
   margin: 0;
   padding: 0 8px;
+  font-size: 15px;
   list-style: none;
 }
 
@@ -172,8 +173,16 @@
   border-radius: 4px;
 }
 
-.tree-row:hover { background: var(--hover); }
-.tree-row.is-active { background: var(--selected); color: var(--text-bright); }
+/* Hover and the open page use the item's own color (--item-accent, set per row) */
+.tree-row:hover { background: color-mix(in srgb, var(--item-accent, var(--accent)) 18%, transparent); }
+
+/* The open page: a solid block of its color with dark text, like a hovered project title */
+.tree-row.is-active {
+  background: var(--item-accent, var(--accent));
+  color: #000;
+  text-shadow: none;
+}
+.tree-row.is-active :is(.tree-label, .tree-icon, .tree-chevron) { color: #000; }
 
 .tree-chevron,
 .tree-label {
@@ -207,7 +216,7 @@
   white-space: nowrap;
 }
 
-.tree-icon { font-size: 15px; flex-shrink: 0; }
+.tree-icon { font-size: 17px; flex-shrink: 0; }
 
 /* Expand / collapse */
 .tree-collapse {
@@ -256,7 +265,7 @@
 /* Highlight the branch leading to the open page */
 .tree-children > .tree-node.on-path::before,
 .tree-children > .tree-node.path-pass::after {
-  border-color: var(--accent);
+  border-color: var(--path-accent, var(--accent));
   z-index: 1;
 }
 
@@ -289,7 +298,7 @@
   padding: 0 32px 0 16px;
   font-size: 13px;
   border-right: 1px solid var(--border);
-  border-top: 1px solid transparent;
+  border-top: 2px solid transparent;
   color: var(--muted);
   cursor: pointer;
   white-space: nowrap;
@@ -297,9 +306,11 @@
 
 .ide-tab.is-active {
   background: var(--tab-active);
-  border-top-color: var(--accent);
+  border-top-color: var(--item-accent, var(--accent));
   color: var(--text-bright);
 }
+
+.ide-tab.is-active .ide-tab-icon { color: var(--item-accent, var(--accent)); }
 
 .ide-tab-icon { font-size: 14px; flex-shrink: 0; }
 
@@ -328,7 +339,7 @@
 
 .ide-terminal-header {
   padding: 8px 16px;
-  font-size: 10px;
+  font-size: 12px;
   letter-spacing: 0.08em;
   color: var(--muted);
 }
@@ -498,7 +509,7 @@
     font-size: 18px;
   }
 
-  .tree { --row: 34px; }
+  .tree { --row: 38px; font-size: 16px; }
 
   /* Title bar: just the search box on phones */
   .ide-titlebar-nav,
