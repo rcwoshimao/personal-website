@@ -1,4 +1,3 @@
-.boot-status { color: var(--accent); }
 
 /* Home sits on the terminal's character grid: widths in ch (one character), heights in rows
    (one line of text), and no extra letter spacing, so everything lines up like real terminal output */

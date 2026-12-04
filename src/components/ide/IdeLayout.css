@@ -24,6 +24,9 @@
   cursor: pointer;
 }
 
+/* The [ok] / [..] mark of boot-style lines (home, projects) */
+.boot-status { color: var(--accent); }
+
 /* Accent text link, e.g. the links on home */
 .term-link {
   color: var(--accent);
