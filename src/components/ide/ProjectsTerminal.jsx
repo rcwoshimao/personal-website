@@ -23,7 +23,7 @@ const ProjectsTerminal = () => {
   // Type the current command one character at a time
   useEffect(() => {
     if (done) return;
-    const delay = typed === 0 ? 200 : tag ? 35 : 80;
+    const delay = typed === 0 ? 80 : 12;
     const id = setTimeout(() => setTyped(typed + 1), delay);
     return () => clearTimeout(id);
   }, [typed, done, tag]);

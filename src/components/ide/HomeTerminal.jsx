@@ -262,12 +262,12 @@ const HomeTerminal = () => {
     if (skip) return;
 
     const timers = [];
-    let t = 300;
+    let t = 120;
     for (let i = 1; i <= COMMAND.length; i++) {
-      t += 45;
+      t += 12;
       timers.push(setTimeout(() => setTyped(i), t));
     }
-    t += 250;
+    t += 120;
     for (let i = 1; i <= BOOT_LINES.length; i++) {
       t += 110;
       timers.push(setTimeout(() => setLines(i), t));

@@ -18,7 +18,7 @@ const DocTerminal = ({ id, file, blocks }) => {
 
   useEffect(() => {
     if (!typing) return;
-    const timer = setTimeout(() => setTyped(typed + 1), typed === 0 ? 200 : 35);
+    const timer = setTimeout(() => setTyped(typed + 1), typed === 0 ? 80 : 12);
     return () => clearTimeout(timer);
   }, [typed, typing]);
 

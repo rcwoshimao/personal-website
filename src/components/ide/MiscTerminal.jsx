@@ -113,7 +113,7 @@ const MiscTerminal = () => {
   // Type the monkeytype command one character at a time
   useEffect(() => {
     if (!typing) return;
-    const id = setTimeout(() => setTyped(typed + 1), typed === 0 ? 200 : 35);
+    const id = setTimeout(() => setTyped(typed + 1), typed === 0 ? 80 : 12);
     return () => clearTimeout(id);
   }, [typed, typing]);
 
@@ -141,7 +141,7 @@ const MiscTerminal = () => {
   const steamTyping = steamTyped < STEAM_COMMAND.length;
   useEffect(() => {
     if (shownStage < STEAM_STAGE || !steamTyping) return;
-    const id = setTimeout(() => setSteamTyped(steamTyped + 1), steamTyped === 0 ? 300 : 35);
+    const id = setTimeout(() => setSteamTyped(steamTyped + 1), steamTyped === 0 ? 120 : 12);
     return () => clearTimeout(id);
   }, [shownStage, steamTyped, steamTyping]);
   const steamStage = shownStage >= STEAM_STAGE && !steamTyping ? Math.max(shownStage, STEAM_STAGE + 1) : shownStage;
