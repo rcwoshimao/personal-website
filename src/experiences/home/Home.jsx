@@ -1,0 +1,458 @@
+import { useContext, useEffect, useRef, useState } from 'react';
+import { ShellContext } from '../../components/shell/shellContext';
+import { usePlayOnce } from '../../services/usePlayOnce';
+import { prefersReducedMotion } from '../../services/motion';
+import { scrollTerminalToReveal } from '../../services/terminalScroll';
+import Prompt from '../../components/Prompt/Prompt';
+import ShellInput from '../../components/shell/ShellInput';
+import DotClock from '../../components/DotClock/DotClock';
+import BrailleArt, { brailleAspect } from '../../components/BrailleArt/BrailleArt';
+import SymbolBox, { BOX_ACCENTS } from '../../components/SymbolBox/SymbolBox';
+import PrintLines from '../../components/PrintLines/PrintLines';
+import { INFO, INTRO, SOCIALS, TEACHING } from '../../data/profile';
+import ContributionGraph from '../../components/ContributionGraph/ContributionGraph';
+import { projectsData } from '../../data/personal-data';
+import ProjectCard from '../../components/ProjectCard/ProjectCard';
+import { fetchContributions, GITHUB_URL } from '../../services/github';
+import { LINES as rcLogo, COLORS as rcColors } from './art/rcLogo';
+import { LINES as daughter, COLORS as daughterColors } from './art/daughter';
+import { LINES as yiyi, COLORS as yiyiColors } from './art/yiyi';
+import catComputer from './art/cat_computer.mp4';
+import AsciiAnimation from '../../components/AsciiAnimation/AsciiAnimation';
+import * as earth from './art/magic/earth-rotating';
+import * as galaxy from './art/magic/spiral-galaxy';
+import * as hilbert from './art/magic/hilbert-curve';
+import * as mandelbrot from './art/magic/mandelbrot-zoom';
+import './Home.css';
+
+const COMMAND = './home.exe';
+
+const BOOT_LINES = [
+  { status: 'ok', text: 'mounting /dev/brain' },
+  { status: 'ok', text: 'loading coffee.dll' },
+  { status: 'ok', text: 'untangling headphones' },
+  { status: 'ok', text: 'calibrating vibes', progress: true },
+  { status: '>>', text: 'starting home.exe' },
+];
+
+const PROGRESS_DOTS = 5;
+
+// Everything on home sits on the terminal's character grid: widths in ch (one character),
+// heights in rows (one line), so text and pictures line up like real terminal output.
+// The intro frame stretches to fill the screen; its text area is measured (useColumns) and is
+// FRAME_COLS characters wide at the narrowest, or however many fit on small screens.
+const FRAME_COLS = 68;
+// Columns the frame adds around its text area: four of padding on each side (see .home-frame)
+const FRAME_PAD = 8;
+
+// Width in grid columns: emoji take two, the invisible emoji variation selector none
+const textWidth = (text) =>
+  [...text].reduce((w, ch) => w + (ch === '\uFE0F' ? 0 : ch.codePointAt(0) > 0x2500 ? 2 : 1), 0);
+
+// Word-wraps text to `cols` columns, like a terminal would
+const wrap = (text, cols) => {
+  const lines = [''];
+  for (const word of text.split(' ')) {
+    const line = lines[lines.length - 1];
+    if (line && textWidth(`${line} ${word}`) > cols) lines.push(word);
+    else lines[lines.length - 1] = line ? `${line} ${word}` : word;
+  }
+  return lines;
+};
+
+// Left offset that centers something `width` columns wide in `cols`, rounded down to a whole column
+const centerOffset = (width, cols) => `${Math.max(0, Math.floor((cols - width) / 2))}ch`;
+
+// key: value rows stay left-aligned among themselves; the block is centered as a whole
+const KEY_COLS = 8; // tile-key is 7ch, plus a space
+const INFO_COLS = KEY_COLS + Math.max(...INFO.map(([, value]) => textWidth(value)));
+const infoLines = (cols) => INFO.map(([key, value]) => (
+  <span style={{ marginLeft: centerOffset(INFO_COLS, cols) }}>
+    <span className="tile-key">{key}</span> {value}
+  </span>
+));
+
+const introLines = (cols) => INTRO.flatMap((paragraph) => wrap(paragraph, cols)).map((line) => (
+  <span style={{ marginLeft: centerOffset(textWidth(line), cols) }}>{line}</span>
+));
+
+// neofetch-style color swatches, two columns each: every color in the logo
+const PALETTE_COLS = rcColors.length * 2;
+
+// The logo's size in the frame: LOGO_COLS wide, its height set in the CSS (.home-logo)
+const LOGO_COLS = 18;
+
+// How many characters fit across an element, updated as it resizes (a terminal reflowing its text).
+// Returns a callback ref, so measuring starts whenever the element shows up.
+const useColumns = (fallback) => {
+  const [el, setEl] = useState(null);
+  const [cols, setCols] = useState(fallback);
+  useEffect(() => {
+    if (!el) return undefined;
+    const measure = () => {
+      const charWidth = el.querySelector('.grid-probe').getBoundingClientRect().width / 10;
+      // A hair of slack so 68 columns measured as 67.99 still count as 68
+      setCols(Math.max(1, Math.floor(el.clientWidth / charWidth + 0.01)));
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [el]);
+  return [setEl, cols];
+};
+
+// Links on one centered row under the intro, three spaces apart; on narrow screens they wrap
+// onto as many rows as needed, each centered
+const LINK_GAP = '   ';
+const linkLines = (cols) => {
+  const rows = [[]];
+  SOCIALS.forEach((link) => {
+    const row = rows[rows.length - 1];
+    const width = [...row, link].reduce((w, { label }, i) => w + (i ? LINK_GAP.length : 0) + textWidth(`→ ${label}`), 0);
+    if (row.length && width > cols) rows.push([link]);
+    else row.push(link);
+  });
+  return rows.map((row) => {
+    const width = row.reduce((w, { label }, i) => w + (i ? LINK_GAP.length : 0) + textWidth(`→ ${label}`), 0);
+    return (
+      <span style={{ marginLeft: centerOffset(width, cols) }}>
+        {row.map(({ label, href }, i) => (
+          <span key={label}>
+            {i > 0 && LINK_GAP}
+            <a className="term-link" href={href} target="_blank" rel="noopener noreferrer">→ {label}</a>
+          </span>
+        ))}
+      </span>
+    );
+  });
+};
+
+// Teaching: per place, a header row (place and dates), the role and skills, then bullet points;
+// a blank row between places
+const teachingLines = () => TEACHING.flatMap(({ org, skills, role, dates, points }, i) => [
+  ...(i ? [''] : []),
+  <span className="teach-head"><span className="teach-org">{org}</span><span className="teach-dates">{dates}</span></span>,
+  <span><span className="teach-role">{role}</span> <span className="teach-skills">· {skills}</span></span>,
+  ...points.map((point) => <span className="teach-point">- {point}</span>),
+]);
+
+// Featured projects, by name from the projects list, as the same boxes the projects page shows,
+// printed one box at a time
+const FEATURED = ['System design notes', 'Ground Control', 'Toy Harness'];
+const FEATURED_LINES = FEATURED.map((name) => projectsData.find((p) => p.name === name))
+  .filter(Boolean)
+  .map((project, i) => <ProjectCard project={project} index={i} />);
+
+const CONTRIB_ERROR = [<span className="contrib-error">github: could not load contributions, try again later</span>];
+
+// Animated pieces from ASCII Magic (MIT, see art/magic/README.md), all by the same artist,
+// credited once under the intro frame. Each is drawn in cells twice as tall as wide.
+const ART_CREDIT = 'animated ascii art by Kailash · ASCII Magic';
+const ART_SOURCE = 'https://github.com/kailashsr38/ascii-magic-art/tree/main';
+const DAUGHTER_ASPECT = brailleAspect(daughter, 0.83);
+const YIYI_ASPECT = brailleAspect(yiyi, 0.83);
+const CAT_COMPUTER_ASPECT = 960 / 964; // the video's width over height
+const artAspect = ({ meta }) => meta.cols / (2 * meta.rows);
+
+// How tall each side column's pictures stack per unit of width (the sum of height / width).
+// The CSS uses these to keep the columns no taller than the middle (see --side in Home.css).
+const LEFT_HEIGHT_PER_WIDTH = 1 / DAUGHTER_ASPECT + 1 / artAspect(galaxy) + 1 / artAspect(mandelbrot);
+const RIGHT_HEIGHT_PER_WIDTH = 1 / YIYI_ASPECT + 1 / artAspect(hilbert) + 1 / artAspect(earth);
+
+// A short muted video on loop. Pauses while scrolled out of view; when the visitor prefers reduced
+// motion it stays on its first frame. `onReady` fires once it can show a frame (or fails to load).
+const LoopVideo = ({ src, label, onReady }) => {
+  const ref = useRef(null);
+  useEffect(() => {
+    const video = ref.current;
+    if (prefersReducedMotion()) return undefined;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) video.play().catch(() => {});
+      else video.pause();
+    });
+    observer.observe(video);
+    return () => observer.disconnect();
+  }, []);
+  return (
+    <video ref={ref} className="loop-video" src={src} aria-label={label} role="img"
+      muted loop playsInline preload="auto" onLoadedData={onReady} onError={onReady} />
+  );
+};
+
+// A picture beside the frame: as wide as its column, as tall as its shape needs (rounded to whole rows,
+// see .home-side in the CSS). Its space, caption included, is taken from the start so nothing moves
+// while home prints; the picture is drawn once `show` is set, the caption once `showCaption` is.
+const SidePic = ({ aspect, caption, show, showCaption = show, children }) => (
+  <figure className="tile-cat">
+    <div className="grid-pic" style={{ '--aspect': aspect }}>{show && children}</div>
+    {caption && <figcaption className={showCaption ? 'shown' : undefined}>{caption}</figcaption>}
+  </figure>
+);
+
+const ArtPic = ({ piece, show, backdrop }) => (
+  <SidePic aspect={artAspect(piece)} show={show}>
+    <AsciiAnimation piece={piece} label={`${piece.meta.name}, animated ASCII art`} backdrop={backdrop} />
+  </SidePic>
+);
+
+// The middle stack (clock, frame, credit) and the two picture columns are different heights: this moves the shorter ones down by
+// whole rows so all three are centered on each other (only while they sit side by side, which the CSS
+// signals with --center: 1). Returns a callback ref for the grid.
+const useCenterRows = () => {
+  const [el, setEl] = useState(null);
+  useEffect(() => {
+    if (!el) return undefined;
+    const items = () => [...el.querySelectorAll(':scope > .home-center, :scope > .home-side')];
+    const layout = () => {
+      const list = items();
+      const sideBySide = getComputedStyle(el).getPropertyValue('--center').trim() === '1';
+      const row = el.querySelector('.grid-row-probe').getBoundingClientRect().height;
+      const rows = list.map((c) => Math.round(c.offsetHeight / row));
+      const tallest = Math.max(...rows);
+      list.forEach((c, i) => {
+        c.style.marginTop = sideBySide ? `calc(${Math.floor((tallest - rows[i]) / 2)} * var(--row))` : '';
+      });
+    };
+    const resize = new ResizeObserver(layout);
+    const watch = () => {
+      resize.disconnect();
+      resize.observe(el);
+      items().forEach((c) => resize.observe(c));
+    };
+    // Columns appear stage by stage: watch new ones as they show up
+    const added = new MutationObserver(watch);
+    added.observe(el, { childList: true });
+    watch();
+    return () => {
+      resize.disconnect();
+      added.disconnect();
+    };
+  }, [el]);
+  return setEl;
+};
+
+// Home prints one step at a time, in this order; each step starts once the one before it finishes.
+// Some steps bring smaller pieces along with them (noted beside each).
+const STEPS = [
+  'logo',
+  'info',
+  'intro',
+  'daughter', // also the color strip under the intro
+  'yiyi', //     also my daughter's caption
+  'art', //      also the links, the art credit and yiyi's caption
+  'featured',
+  'teaching', // also the "see all projects" link
+  'github',
+  'video',
+  'prompt',
+];
+const at = (name) => STEPS.indexOf(name);
+
+const Home = () => {
+  const skip = usePlayOnce('home');
+  const { open } = useContext(ShellContext);
+  const [typed, setTyped] = useState(skip ? COMMAND.length : 0);
+  const [lines, setLines] = useState(skip ? BOOT_LINES.length : 0);
+  const [progress, setProgress] = useState(skip ? PROGRESS_DOTS : 0);
+  // Index into STEPS of the step currently printing
+  const [stage, setStage] = useState(skip ? at('prompt') : 0);
+  const [printed, setPrinted] = useState(0);
+  const [contrib, setContrib] = useState(null);
+  const [contribFailed, setContribFailed] = useState(false);
+  const [frameRef, cols] = useColumns(FRAME_COLS);
+  const heroRef = useCenterRows();
+
+  // Start fetching right away so the graph is usually ready by the time its box prints
+  useEffect(() => {
+    let live = true;
+    fetchContributions()
+      .then((d) => live && setContrib(d))
+      .catch(() => live && setContribFailed(true));
+    return () => { live = false; };
+  }, []);
+
+  // Whether a step has started printing (so everything it shows is on screen)
+  const reached = (name) => stage >= at(name);
+  // Marks a step finished, starting the next one
+  const markDone = (name) => setStage((s) => Math.max(s, at(name) + 1));
+  // Progress handler for a step: counts printed lines (for scrolling) and moves on when complete
+  const finish = (name) => (_, complete) => {
+    setPrinted((p) => p + 1);
+    if (complete) markDone(name);
+  };
+
+  useEffect(() => {
+    if (skip) return;
+
+    const timers = [];
+    let t = 120;
+    for (let i = 1; i <= COMMAND.length; i++) {
+      t += 12;
+      timers.push(setTimeout(() => setTyped(i), t));
+    }
+    t += 120;
+    for (let i = 1; i <= BOOT_LINES.length; i++) {
+      t += 110;
+      timers.push(setTimeout(() => setLines(i), t));
+      // Progress line: print dots one by one at an uneven pace before moving on
+      if (BOOT_LINES[i - 1].progress) {
+        for (let p = 1; p <= PROGRESS_DOTS; p++) {
+          t += 30 + Math.random() * 60;
+          timers.push(setTimeout(() => setProgress(p), t));
+        }
+      }
+    }
+    return () => timers.forEach(clearTimeout);
+  }, [skip]);
+
+  const typing = typed < COMMAND.length;
+  const done = lines === BOOT_LINES.length;
+
+  // Follow the output down like a real terminal, ending at the live prompt. While the intro prints,
+  // only scroll as far as the frame (the pictures beside it already have their space and may reach
+  // lower); once the teaching box prints, follow it down to the end.
+  const endRef = useRef(null);
+  const centerRef = useRef(null);
+  useEffect(() => {
+    const printingIntro = done && !reached('featured');
+    // When the layout stacks, the middle column's wrapper has no box of its own (display: contents);
+    // follow the whole intro area instead
+    const center = centerRef.current;
+    const intro = center && getComputedStyle(center).display === 'contents' ? center.parentElement : center;
+    scrollTerminalToReveal(printingIntro ? intro : endRef.current);
+  }, [typed, lines, progress, done, stage, printed, contrib, contribFailed]);
+
+  return (
+    <>
+      <Prompt path="home" cursor={typing || (!done && lines === 0)} status={done ? 'ok' : undefined}>
+        {COMMAND.slice(0, typed)}
+      </Prompt>
+
+      {BOOT_LINES.slice(0, lines).map(({ status, text, progress: isProgress }) => {
+        const loading = isProgress && progress < PROGRESS_DOTS;
+        return (
+          <div key={text} className="ide-line">
+            <span className="boot-status">[{loading ? '..' : status}]</span> {text}
+            {isProgress && ` ${'.'.repeat(progress)} ${Math.round((progress / PROGRESS_DOTS) * 100)}%`}
+          </div>
+        );
+      })}
+
+      {done && (
+        <div className="tiles home-tiles">
+          {/* The intro frame in the middle, the clock and my cat on either side of it */}
+          <div className="tile-wide home-hero">
+            <div ref={heroRef} className="home-hero-grid"
+              style={{ '--left-hpw': LEFT_HEIGHT_PER_WIDTH, '--right-hpw': RIGHT_HEIGHT_PER_WIDTH }}>
+              <div className="grid-row-probe" aria-hidden="true" />
+              {/* The clock, the frame and the art credit stay together in the middle column */}
+              <div ref={centerRef} className="home-center">
+                <div className="home-clock"><DotClock /></div>
+
+                <SymbolBox className="tile home-frame" accent={BOX_ACCENTS[0]} title={<h2 className="pbox-title">whoami</h2>}>
+                  <div ref={frameRef} className="home-measure" aria-hidden="true"><span className="grid-probe">0000000000</span></div>
+                  <div className="grid-pic home-logo" style={{ marginLeft: centerOffset(LOGO_COLS, cols) }}>
+                    <BrailleArt art={rcLogo} colors={rcColors} label="RC logo" squash={0.83} animate={!skip} onProgress={finish('logo')} />
+                  </div>
+                  {reached('info') && <PrintLines className="home-info" lines={infoLines(cols)} animate={!skip} onProgress={finish('info')} />}
+                  {reached('intro') && <PrintLines className="home-intro" lines={introLines(cols)} animate={!skip} onProgress={finish('intro')} />}
+                  {reached('art') && <PrintLines className="home-links" lines={linkLines(cols)} animate={!skip} onProgress={finish('art')} />}
+                  {reached('daughter') && (
+                    <div className="ide-line home-palette" aria-hidden="true">
+                      <span className="tile-palette" style={{ marginLeft: centerOffset(PALETTE_COLS, cols) }}>
+                        {rcColors.map((c) => <span key={c} style={{ background: c }} />)}
+                      </span>
+                    </div>
+                  )}
+                </SymbolBox>
+
+                {/* One credit for all the animated art, right under the frame */}
+                {reached('art') && (
+                  <div className="ide-line home-credit" style={{ marginLeft: centerOffset(textWidth(ART_CREDIT), cols + FRAME_PAD) }}>
+                    animated ascii art by{' '}
+                    <a className="art-credit" href={ART_SOURCE} target="_blank" rel="noopener noreferrer">Kailash · ASCII Magic</a>
+                  </div>
+                )}
+              </div>
+
+              {/* Left of the frame: my daughter, then the galaxy and the mandelbrot zoom */}
+              <div className="home-side home-left">
+                <SidePic aspect={DAUGHTER_ASPECT} caption="my daughter" show={reached('daughter')} showCaption={reached('yiyi')}>
+                  <BrailleArt art={daughter} colors={daughterColors} label="my cat" squash={0.83} backdrop="#000" dot={0.48} animate={!skip} onProgress={finish('daughter')} />
+                </SidePic>
+                <ArtPic piece={galaxy} show={reached('art')} />
+                <ArtPic piece={mandelbrot} show={reached('art')} />
+              </div>
+
+              {/* Right of the frame: yiyi, then the hilbert curve and the earth */}
+              <div className="home-side home-right">
+                <SidePic aspect={YIYI_ASPECT} caption={<>17 years.<br />Not a fan of me.<br />Loved anyway.</>} show={reached('yiyi')} showCaption={reached('art')}>
+                  <BrailleArt art={yiyi} colors={yiyiColors} label="Yiyi, my old cat" squash={0.83} backdrop="#000" dot={0.48} animate={!skip} onProgress={finish('yiyi')} />
+                </SidePic>
+                <ArtPic piece={hilbert} show={reached('art')} backdrop={false} />
+                <ArtPic piece={earth} show={reached('art')} />
+              </div>
+            </div>
+          </div>
+
+          {/* Featured projects in a column on the left; teaching, then github contributions, on the right */}
+          {reached('featured') && (
+            <div className="tile-wide home-split">
+              <div className="home-featured-col">
+                <h2 className="ide-line home-featured-title">Featured Projects</h2>
+                {/* Opens the projects tab; the hint teaches the command that does the same */}
+                {reached('teaching') && (
+                  <div className="ide-line home-all-projects">
+                    <button className="term-link" onClick={() => open('projects')}>→ see all projects</button>
+                    <span className="term-comment"> # or type: cd projects</span>
+                  </div>
+                )}
+                <PrintLines lines={FEATURED_LINES} interval={120} animate={!skip} onProgress={finish('featured')}
+                  className="card-grid" lineClassName="" />
+              </div>
+              <div className="home-right-col">
+                {reached('teaching') && (
+                  <SymbolBox className="tile" accent={BOX_ACCENTS[1]} title={<h2 className="pbox-title">Teaching Experience</h2>}>
+                    <PrintLines className="home-teaching" lines={teachingLines()} interval={40} animate={!skip} onProgress={finish('teaching')} />
+                  </SymbolBox>
+                )}
+                {reached('github') && (
+                  <SymbolBox className="tile tile-contrib" accent={BOX_ACCENTS[5]} footer="github" title={<h2 className="pbox-title">github contributions</h2>}>
+                    {contrib ? (
+                      <>
+                        <div className="ide-line contrib-total">
+                          <a className="term-link" href={GITHUB_URL} target="_blank" rel="noopener noreferrer">
+                            {contrib.total.toLocaleString()}
+                          </a> contributions on GitHub in the last year
+                        </div>
+                        <ContributionGraph weeks={contrib.weeks} animate={!skip} onProgress={finish('github')} />
+                      </>
+                    ) : contribFailed ? (
+                      <PrintLines lines={CONTRIB_ERROR} animate={!skip} onProgress={finish('github')} />
+                    ) : (
+                      <div className="ide-line"><span className="boot-status">[..]</span> fetching contributions from github</div>
+                    )}
+                  </SymbolBox>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* Sign-off: a cat at the computer, centered, as a looping video */}
+          {reached('video') && (
+            <figure className="tile-wide tile-cat home-computer">
+              <div className="grid-pic" style={{ '--aspect': CAT_COMPUTER_ASPECT }}>
+                <LoopVideo src={catComputer} label="A cat at the computer" onReady={() => markDone('video')} />
+              </div>
+            </figure>
+          )}
+        </div>
+      )}
+      {reached('prompt') && <ShellInput path="home" />}
+      <div ref={endRef} />
+    </>
+  );
+};
+
+export default Home;

@@ -1,0 +1,17 @@
+/* Tag filter row, styled as a shell comment */
+.ls-filter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  margin-bottom: 8px;
+}
+
+.ls-flag { color: var(--muted); }
+
+.ls-flag:hover,
+.ls-flag:focus-visible {
+  color: var(--text-bright);
+  outline: none;
+}
+
+.ls-flag.is-active { color: var(--accent); }
