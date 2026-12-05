@@ -19,6 +19,7 @@ import ExtLink from '../ExtLink/ExtLink';
 import { projectsData } from '../../data/personal-data';
 import { SITE, NODES } from '../../data/site';
 import { tagSlug } from '../../services/tags';
+import { BLOG_URL } from '../../services/blog';
 import { credits } from '../../data/credits';
 
 // Marks a command's output as an error
@@ -31,7 +32,6 @@ export const ask = (question, choices, answer) => ({ lines: [], ask: { question,
 export const toResult = (result) => (Array.isArray(result) ? { lines: result, error: false } : { lines: [], error: false, ...result });
 
 const ART_PORTFOLIO = 'https://rcwoshimao.xyz/';
-const BLOG = 'https://two-grains-of-salt.vercel.app/';
 
 const openTab = (url) => {
   const tab = window.open(url, '_blank');
@@ -186,11 +186,11 @@ export const COMMANDS = {
   BLOG: {
     description: 'open my blog (asks first)',
     run: () =>
-      ask(`open ${new URL(BLOG).host} in a new tab?`, ['y', 'n'], (choice) => {
+      ask(`open ${new URL(BLOG_URL).host} in a new tab?`, ['y', 'n'], (choice) => {
         if (choice === 'n') return ['ok, staying here. type BLOG if you change your mind'];
         // Opened right away, while the answer still counts as a click/key press, so it isn't blocked
-        openTab(BLOG);
-        return [<>opening {termLink(BLOG)} ...</>];
+        openTab(BLOG_URL);
+        return [<>opening {termLink(BLOG_URL)} ...</>];
       }),
   },
 

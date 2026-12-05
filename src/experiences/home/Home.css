@@ -93,6 +93,26 @@
 .home-logo { --w: 18; --h: 9; }
 .home-intro { margin-top: var(--row); color: var(--text); }
 .home-links { margin-top: var(--row); }
+/* The links: big solid buttons in the accent color, each two rows tall so the grid stays aligned,
+   centered and wrapping onto more rows if the frame is narrow */
+.home-link-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--row) 2ch;
+}
+.home-link {
+  font-size: 18px;
+  font-weight: bold;
+  line-height: calc(2 * var(--row));
+  padding: 0 2ch;
+  background: var(--accent);
+  color: var(--bg);
+  text-decoration: none;
+  text-shadow: none; /* the terminal text's halo would blur dark text on a light button */
+}
+.home-link:hover,
+.home-link:focus-visible { background: var(--text-bright); }
 .home-palette { margin-top: auto; }
 
 .tile-palette { display: inline-block; }
@@ -220,6 +240,11 @@
 .teach-dates { color: var(--muted); }
 .teach-role { color: var(--accent); }
 .teach-skills { color: var(--muted); }
+/* A long post title wraps in its own space, keeping the date on the right of its first line */
+.post-head { flex-wrap: nowrap; align-items: baseline; }
+.post-head > a { min-width: 0; }
+.post-head > .teach-dates { flex: none; }
+.post-summary { display: block; color: var(--muted); }
 .teach-point { display: block; padding-left: 2ch; text-indent: -2ch; color: var(--text); }
 
 .home-empty { color: var(--muted); }
@@ -259,14 +284,14 @@
 
 /* Each line takes the space left on its side and is cut off at the outer edge: the left one is
    pinned to the ribbon's side (flex-end), so its overflow is cut on the left */
-/* The winged crest at the very bottom: 64 columns wide (or the whole width if less), centered, as
-   tall as its shape needs in whole rows */
+/* The winged crest at the very bottom: 84 columns wide, room for the light streaking off its wing
+   tips included (or the whole width if less), centered, as tall as its shape needs in whole rows */
 .home-crest-row { display: flex; justify-content: center; }
 .home-crest {
   flex: none;
-  width: 64ch;
+  width: 84ch;
   max-width: 100%;
-  height: round(nearest, 64ch / var(--aspect), var(--row));
+  height: round(nearest, 84ch / var(--aspect), var(--row));
 }
 .home-crest > canvas { object-fit: contain; }
 
@@ -319,6 +344,7 @@
   background: var(--accent);
   color: var(--bg);
   font-weight: bold;
+  text-shadow: none;
 }
 .home-see-all:hover,
 .home-see-all:focus-visible { background: var(--text-bright); }

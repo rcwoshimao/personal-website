@@ -10,6 +10,9 @@
    The wings' veins are drawn rather than traced (the trace only keeps where the wings are and their
    edges): each big wing has a big X of two veins across it, reaching out to meet the wing's edges,
    with a bright node where they cross, like the real wings.
+   Sharp streaks of light shoot straight out from the big wings' tips, bright at the tip and fading
+   to nothing, stretching and shrinking with the glow; very faint, shorter strips run beside them.
+   MAP is padded with empty space so they have room.
    The wings glow: their insides breathe slowly between more and less see-through, in a ripple that
    runs out from the center, the veins brighten with it, and a faint glow spreads into the cells
    around them. Every few seconds a glint of light slides across the metal. Everything moves slowly,
@@ -60,10 +63,14 @@ const MAP = [
   '......................................ddM..................................D..................................Ddl.....................................',
 ];
 
+// Empty space on each side of the traced crest, for the streaks
+const PAD_SIDE = 22;
+const GRID = MAP.map((row) => '.'.repeat(PAD_SIDE) + row + '.'.repeat(PAD_SIDE));
+
 export const meta = {
   slug: 'winged-crest-blocks',
   name: 'Winged Crest (blocks)',
-  cols: MAP[0].length, rows: MAP.length, fps: 15,
+  cols: GRID[0].length, rows: GRID.length, fps: 15,
   palette: palette(Object.values(COLORS)),
 };
 
@@ -80,6 +87,11 @@ const METAL = METAL_SHADES.map((name) => K[name]);
 const ROOTS_TOP = 7, ROOTS_BOTTOM = 12; // the rows the wing roots span
 const BIG_WING_TOP = 6, BIG_WING_BOTTOM = 12; // the rows the two big wings span
 const ROOTS_REACH = 42; // past this many columns from the center, the big wings have no metal
+// How long the streaks off the big wings' tips are, in columns, when the glow is low, plus how much they
+// stretch at its peak
+const STREAK_BIG = [12, 10];
+const STRIP_ROWS = [-2, 2]; // the faint strips beside each big wing's streak, in rows from it
+const STRIP_LENGTH = 0.8;  // and how long they are, compared with the streak
 const CROSS_HALF = 9; // how many columns the X's arms take
 const CROSS_RISE = 3; // to rise or fall this many rows (the X on each big wing)
 
@@ -90,7 +102,7 @@ export default function create() {
   // into plain wing
   const at = (x, y) => {
     if (x < 0 || y < 0 || x >= cols || y >= rows) return '.';
-    const cell = MAP[y][x];
+    const cell = GRID[y][x];
     const outerWing = y >= BIG_WING_TOP && y <= BIG_WING_BOTTOM && Math.abs(x - center) > ROOTS_REACH;
     if (outerWing && 'ldv'.includes(cell.toLowerCase())) return cell === cell.toLowerCase() ? 't' : 'T';
     return cell;
@@ -139,6 +151,12 @@ export default function create() {
   arm(1, 1); arm(1, -1); arm(-1, 1); arm(-1, -1);
   for (const dx of [-1, 0, 1]) mark(node, midX + dx, midY);
 
+  // Where the streaks start: the outermost cell of the left big wing (the right one mirrors it)
+  let bigTip = null;
+  for (let x = 0; x < center && !bigTip; x++) {
+    for (let y = BIG_WING_TOP; y <= BIG_WING_BOTTOM; y++) if (isWing(x, y)) { bigTip = [x, y]; break; }
+  }
+
   // The cells just outside the wings, where their glow spreads
   const halo = [];
   for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
@@ -149,7 +167,48 @@ export default function create() {
   }
   const haloSet = new Set(halo);
 
+  // The streaks for this moment, as cell index -> [char, color key]. Each runs out from a tip,
+  // solid and bright at first, fading through the see-through blocks; at the peak of the glow it
+  // reaches furthest and its first cell flashes white.
+  const streaks = new Map();
+  const streak = ([tx, ty], stepX, stepY, length, glow) => {
+    for (let k = 1; k <= length; k++) {
+      const x = Math.round(tx + stepX * k), y = Math.round(ty + stepY * k);
+      if (x < 0 || y < 0 || x >= cols || y >= rows || at(x, y) !== '.') continue;
+      const f = k / length;
+      const look = k === 1 && glow > 0.8 ? ['█', K.white]
+        : f < 0.25 ? ['█', K.aqua] : f < 0.5 ? ['▓', K.mint] : f < 0.75 ? ['▒', K.teal] : ['░', K.teal];
+      streaks.set(x + y * cols, look);
+    }
+  };
+  // A faint strip: straight out from the outer end of the wing on row y, the faintest blocks only
+  // (a little stronger for the first half)
+  const strip = (y, side, length) => {
+    let x = side === 1 ? 0 : cols - 1;
+    while (x >= 0 && x < cols && !isWing(x, y)) x += side;
+    if (x < 0 || x >= cols) return;
+    for (let k = 1; k <= length; k++) {
+      const sx = x - side * k;
+      if (sx < 0 || sx >= cols || at(sx, y) !== '.') continue;
+      streaks.set(sx + y * cols, [k <= length * 0.5 ? '▒' : '░', K.teal]);
+    }
+  };
+  const drawStreaks = (t) => {
+    streaks.clear();
+    // The glow out at the wing tips (the same ripple as on the wings)
+    const glow = 0.5 + 0.5 * Math.sin((t / GLOW_PERIOD) * TAU - center * RIPPLE);
+    const big = STREAK_BIG[0] + STREAK_BIG[1] * glow;
+    for (const side of [1, -1]) {
+      const mirror = ([x, y]) => [side === 1 ? x : cols - 1 - x, y];
+      if (bigTip) {
+        for (const dy of STRIP_ROWS) strip(bigTip[1] + dy, side, big * STRIP_LENGTH);
+        streak(mirror(bigTip), -side, 0, big, glow);
+      }
+    }
+  };
+
   return (t) => {
+    drawStreaks(t);
     // Where the glint is on its way across the metal, in columns (off the crest between glints)
     const since = t % GLINT_EVERY;
     const glint = since < GLINT_TIME ? center - BODY - 4 + (since / GLINT_TIME) * (2 * BODY + 8) : -Infinity;
@@ -162,7 +221,9 @@ export default function create() {
         const glow = 0.5 + 0.5 * Math.sin((t / GLOW_PERIOD) * TAU - Math.abs(x - center) * RIPPLE);
         let ch = ' ', co = ' ';
         if (cell === '.') {
-          if (haloSet.has(x + y * cols) && glow > 0.35) { ch = '░'; co = K.teal; }
+          const lit = streaks.get(x + y * cols);
+          if (lit) [ch, co] = lit;
+          else if (haloSet.has(x + y * cols) && glow > 0.35) { ch = '░'; co = K.teal; }
         } else {
           const key = cell.toLowerCase(), edge = cell !== key;
           const body = Math.abs(x - center) < BODY;

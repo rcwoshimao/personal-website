@@ -20,6 +20,7 @@ import ContributionGraph from '../../components/ContributionGraph/ContributionGr
 import { projectsData } from '../../data/personal-data';
 import ProjectCard from '../../components/ProjectCard/ProjectCard';
 import { fetchContributions, GITHUB_URL } from '../../services/github';
+import { fetchRecentPosts, formatPostDate, BLOG_URL } from '../../services/blog';
 import { LINES as rcLogo, COLORS as rcColors } from './art/rcLogo';
 import { LINES as daughter, COLORS as daughterColors } from './art/daughter';
 import { LINES as yiyi, COLORS as yiyiColors } from './art/yiyi';
@@ -35,7 +36,7 @@ import * as swirl from './art/swirl-galaxy';
 import * as infinity from './art/infinity-blocks';
 import * as crest from './art/winged-crest-blocks';
 
-// The sparkles on each side of the infinity ribbon, repeated more times than any screen is wide;
+// The sparkles of the dividers between sections, repeated more times than any screen is wide;
 // the CSS cuts them off at the terminal's edge
 const SPARKLES = Array(12).fill('*ੈ✩‧₊˚༺☆༻*ੈ✩‧₊˚').join(' ');
 // The sun sigil in shade blocks; './art/sun-sigil' is the same emblem in characters
@@ -119,31 +120,15 @@ const useColumns = (fallback) => {
   return [setEl, cols];
 };
 
-// Links on one centered row under the intro, three spaces apart; on narrow screens they wrap
-// onto as many rows as needed, each centered
-const LINK_GAP = '   ';
-const linkLines = (cols) => {
-  const rows = [[]];
-  SOCIALS.forEach((link) => {
-    const row = rows[rows.length - 1];
-    const width = [...row, link].reduce((w, { label }, i) => w + (i ? LINK_GAP.length : 0) + textWidth(`→ ${label}`), 0);
-    if (row.length && width > cols) rows.push([link]);
-    else row.push(link);
-  });
-  return rows.map((row) => {
-    const width = row.reduce((w, { label }, i) => w + (i ? LINK_GAP.length : 0) + textWidth(`→ ${label}`), 0);
-    return (
-      <span style={{ marginLeft: centerOffset(width, cols) }}>
-        {row.map(({ label, href }, i) => (
-          <span key={label}>
-            {i > 0 && LINK_GAP}
-            <ExtLink href={href}>→ {label}</ExtLink>
-          </span>
-        ))}
-      </span>
-    );
-  });
-};
+// Links under the intro: big solid buttons (like "see all projects") on one centered row, so a
+// visitor can't miss them; on narrow screens they wrap onto more rows, each centered (in the CSS)
+const linkLines = () => [
+  <span className="home-link-row">
+    {SOCIALS.map(({ label, href }) => (
+      <ExtLink key={label} className="home-link" href={href}>{label} →</ExtLink>
+    ))}
+  </span>,
+];
 
 // Teaching: per place, a header row (place and dates), the role and skills, then bullet points;
 // a blank row between places
@@ -153,6 +138,20 @@ const teachingLines = () => TEACHING.flatMap(({ org, skills, role, dates, points
   <span><span className="teach-role">{role}</span> <span className="teach-skills">· {skills}</span></span>,
   ...points.map((point) => <span className="teach-point">- {point}</span>),
 ]);
+
+// Recent blog posts: each one's title (a link) and date, then its summary if it has one. Always ends
+// with a link to the whole blog, which is all that shows if the posts couldn't be loaded.
+const postLines = (posts = []) => [
+  ...posts.flatMap(({ title, date, url, summary }, i) => [
+    ...(i ? [''] : []),
+    <span className="teach-head post-head">
+      <ExtLink href={url}>{title}</ExtLink><span className="teach-dates">{formatPostDate(date)}</span>
+    </span>,
+    ...(summary ? [<span className="post-summary">{summary}</span>] : []),
+  ]),
+  ...(posts.length ? [''] : []),
+  <ExtLink href={BLOG_URL}>→ read more on the blog</ExtLink>,
+];
 
 // Featured projects, by name from the projects list, as the same boxes the projects page shows,
 // printed one box at a time
@@ -205,7 +204,17 @@ const SidePic = ({ aspect, caption, show, showCaption = show, children }) => (
   </figure>
 );
 
-const ArtPic = ({ piece, show, backdrop }) => (
+// A divider between sections: a line of sparkles running out to each edge of the terminal, with
+// `children` (a piece of art) centered between them if given
+const Divider = ({ children }) => (
+  <div className="tile-wide home-divider">
+    <div className="home-sparkles home-sparkles-left" aria-hidden="true"><span>{SPARKLES}</span></div>
+    {children}
+    <div className="home-sparkles" aria-hidden="true"><span>{SPARKLES}</span></div>
+  </div>
+);
+
+const ArtPic =({ piece, show, backdrop }) => (
   <SidePic aspect={artAspect(piece)} show={show}>
     <AsciiAnimation piece={piece} label={`${piece.meta.name}, animated ASCII art`} backdrop={backdrop} />
   </SidePic>
@@ -256,7 +265,8 @@ const STEPS = [
   'daughter', // also the color strip under the intro
   'yiyi', //     also my daughter's caption
   'art', //      also the links, the art credit and yiyi's caption
-  'featured',
+  'blog', //     also the infinity divider above it
+  'featured', // also the sparkle divider above it
   'teaching', // also the "see all projects" link
   'github',
   'video',
@@ -272,6 +282,7 @@ const Home = () => {
   const { reached, finish, markDone, stage, printed } = useSteps(STEPS, skip);
   // Fetched right away, so the graph is usually ready by the time its box prints
   const contrib = useFetch(fetchContributions);
+  const blog = useFetch(fetchRecentPosts);
   const [frameRef, cols] = useColumns(FRAME_COLS);
   const heroRef = useCenterRows();
   // Phones leave out the animated art: too small to enjoy there, and each one keeps redrawing
@@ -312,13 +323,13 @@ const Home = () => {
   }, []);
   useEffect(() => {
     if (skip) return;
-    const printingIntro = done && !reached('featured');
+    const printingIntro = done && !reached('blog');
     // When the layout stacks, the middle column's wrapper has no box of its own (display: contents);
     // follow the whole intro area instead
     const center = centerRef.current;
     const intro = center && getComputedStyle(center).display === 'contents' ? center.parentElement : center;
     scrollTerminalToReveal(printingIntro ? intro : endRef.current);
-  }, [command.shown, lines, progress, done, stage, printed, contrib]);
+  }, [command.shown, lines, progress, done, stage, printed, contrib, blog]);
 
   return (
     <>
@@ -368,7 +379,7 @@ const Home = () => {
                   </div>
                   {reached('info') && <PrintLines className="home-info" lines={infoLines(cols)} animate={!skip} onProgress={finish('info')} />}
                   {reached('intro') && <PrintLines className="home-intro" lines={introLines(cols)} animate={!skip} onProgress={finish('intro')} />}
-                  {reached('art') && <PrintLines className="home-links" lines={linkLines(cols)} animate={!skip} onProgress={finish('art')} />}
+                  {reached('art') && <PrintLines className="home-links" lines={linkLines()} animate={!skip} onProgress={finish('art')} />}
                   {reached('daughter') && (
                     <div className="ide-line home-palette" aria-hidden="true">
                       <span className="tile-palette" style={{ marginLeft: centerOffset(PALETTE_COLS, cols) }}>
@@ -410,17 +421,30 @@ const Home = () => {
             </div>
           </div>
 
-          {/* Between the intro and everything below it: the infinity ribbon, centered, with a trail of
-              sparkles on each side */}
-          {showArt && reached('featured') && (
-            <div className="tile-wide home-divider">
-              <div className="home-sparkles home-sparkles-left" aria-hidden="true"><span>{SPARKLES}</span></div>
+          {/* Between the intro and everything below it: the infinity ribbon, centered */}
+          {showArt && reached('blog') && (
+            <Divider>
               <div className="grid-pic home-infinity" style={{ '--aspect': artAspect(infinity) }}>
                 <AsciiAnimation piece={infinity} label="An infinity ribbon around a star, animated ASCII art" backdrop={false} />
               </div>
-              <div className="home-sparkles" aria-hidden="true"><span>{SPARKLES}</span></div>
-            </div>
+            </Divider>
           )}
+
+          {/* Recent blog posts, across the whole width. If the feed can't be reached, the box quietly
+              shows just the link to the blog */}
+          {reached('blog') && (
+            <SymbolBox className="tile tile-wide" accent={BOX_ACCENTS[3]} footer="two grains of salt"
+              title={<h2 className="pbox-title home-box-title">Recent Posts</h2>}>
+              {blog.data || blog.failed ? (
+                <PrintLines lines={postLines(blog.data ?? undefined)} interval={60} animate={!skip} onProgress={finish('blog')} />
+              ) : (
+                <div className="ide-line"><span className="boot-status">[..]</span> fetching recent posts</div>
+              )}
+            </SymbolBox>
+          )}
+
+          {/* Between the posts and the projects: a plain line of sparkles */}
+          {showArt && reached('featured') && <Divider />}
 
           {/* Featured projects in a column on the left; teaching, then github contributions, on the right */}
           {reached('featured') && (
