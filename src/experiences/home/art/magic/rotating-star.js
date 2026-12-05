@@ -75,8 +75,6 @@ export const meta = {
   palette: palette([...GOLD, "#fffbe8", "#3a2a10"]),
 };
 
-const RAMP = ":-=+*#%@@@";
-
 export default function create() {
   const { cols, rows } = meta;
   const g = new Grid(cols, rows);
@@ -96,7 +94,12 @@ export default function create() {
   }
   const D = 6, SC = 17;
   const P = (v) => { const k = D / (v[2] + D); return [cols / 2 + v[0] * k * SC, rows / 2 - v[1] * k * SC * 0.5, k]; };
-  const paint = (l) => [RAMP[Math.min(9, Math.floor((0.12 + l * 0.88) * 10))], KEYS[Math.min(11, Math.floor((0.2 + l * 0.8) * 12))]];
+  // Drawn in solid blocks rather than characters, so every cell is filled with gold and the
+  // star shows up bright straight on the terminal's background (no black box needed). Light only
+  // picks the shade, from the gold ramp's warm middle (FLOOR) up to its pale top; the darkest faces
+  // get a slightly see-through block for depth.
+  const FLOOR = 5;
+  const paint = (l) => [l < 0.25 ? '▓' : '█', KEYS[Math.min(11, FLOOR + Math.floor(l * (12 - FLOOR)))]];
   return (t) => {
     g.clear();
     const u = t * 0.9 + 1.4, spin = u - 0.42 * Math.sin(2 * u);   // lingers face-on, sweeps through edge-on

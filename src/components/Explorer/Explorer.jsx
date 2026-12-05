@@ -1,5 +1,5 @@
 import {
-  VscHome, VscFolder, VscBook, VscMarkdown, VscRepo, VscChevronRight, VscFileCode,
+  VscHome, VscFolder, VscBook, VscMarkdown, VscRepo, VscChevronRight, VscFileCode, VscFile,
 } from 'react-icons/vsc';
 import ExtLink from '../ExtLink/ExtLink';
 import { accentAt } from '../SymbolBox/SymbolBox';
@@ -8,11 +8,14 @@ import { SITE, NODES } from '../../data/site';
 // The icon for a node of the site map: a few have their own, the rest go by kind
 const OWN_ICONS = { root: VscRepo, home: VscHome, blog: VscBook };
 export const iconOf = (node) =>
-  OWN_ICONS[node.id] ?? (node.children ? VscFolder : node.label.endsWith('.md') ? VscMarkdown : VscFileCode);
+  OWN_ICONS[node.id] ??
+  (node.children ? VscFolder : node.label.endsWith('.md') ? VscMarkdown : node.label.endsWith('.txt') ? VscFile : VscFileCode);
 
-// Each item (top to bottom) gets the next color of the project boxes, used for its highlight and tab
+// Each item (top to bottom) gets the next color of the project boxes, used for its highlight and tab,
+// unless it has its own color here
+const OWN_ACCENTS = { misc: 'var(--logo-12)' };
 const ACCENTS = {};
-Object.keys(NODES).filter((id) => id !== 'root').forEach((id, i) => { ACCENTS[id] = accentAt(i); });
+Object.keys(NODES).filter((id) => id !== 'root').forEach((id, i) => { ACCENTS[id] = OWN_ACCENTS[id] ?? accentAt(i); });
 export const accentOf = (id) => ACCENTS[id];
 
 const isOnPath = (id, active) => active === id || active.startsWith(`${id}/`);

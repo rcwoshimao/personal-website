@@ -3,7 +3,8 @@
    site's owner supplied.
    On a fine grid, the emblem is shaded by how much of each cell it covers (sampled smoothly from an
    80 x 80 coverage grid). Its body is gold, salmon toward the rim, with a darker blue-grey outline,
-   and a band of yellow light sweeps across it. Embers lift off its upper spikes, sway as they rise,
+   and a band of yellow light sweeps across it. It breathes: every few seconds it swells a little
+   and glows, its yellow core spreading and its outline warming to salmon, then settles. Embers lift off its upper spikes, sway as they rise,
    cool from yellow through gold and salmon to blue-grey, and fade out; the emblem sits low in the
    grid to leave them room.
    The shade blocks are drawn as see-through color, so the outline melts into the page; yellow is
@@ -32,6 +33,9 @@ export const meta = {
 const CX = 60, CY = 36, R = 42;
 
 const SWEEP_SPEED = 1.1; // how fast the highlight sweeps across
+const BREATH = 4.5;      // seconds per breath
+const SWELL = 0.05;      // how much bigger it grows at the top of a breath
+const STEPS = 12;        // sizes worked out ahead of time between resting and full swell
 const EMBERS = 22;
 
 // prettier-ignore
@@ -140,15 +144,19 @@ export default function create() {
   const size = cols * rows;
   const r = rng(3);
 
-  // The emblem doesn't move, so how much it covers each cell is worked out once
-  const cov = new Float32Array(size);
-  for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
-    let sum = 0;
-    for (const [ox, oy] of [[0.25, 0.25], [0.75, 0.25], [0.25, 0.75], [0.75, 0.75]]) {
-      sum += cover((x + ox - CX) / R, ((y + oy - CY) * 2) / R);
+  // How much the emblem covers each cell, at each size it breathes through, worked out once
+  const covAt = Array.from({ length: STEPS + 1 }, (_, k) => {
+    const rad = R * (1 + (SWELL * k) / STEPS);
+    const cov = new Float32Array(size);
+    for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
+      let sum = 0;
+      for (const [ox, oy] of [[0.25, 0.25], [0.75, 0.25], [0.25, 0.75], [0.75, 0.75]]) {
+        sum += cover((x + ox - CX) / rad, ((y + oy - CY) * 2) / rad);
+      }
+      cov[x + y * cols] = sum / 4;
     }
-    cov[x + y * cols] = sum / 4;
-  }
+    return cov;
+  });
   // Cells the emblem covers only partly are its edge, drawn as the outline
   const SOLID = 0.3, EDGE = 0.8;
 
@@ -176,6 +184,11 @@ export default function create() {
 
   return (t) => {
     val.fill(0); col.fill(' ');
+    // The breath, 0 at rest to 1 at its fullest: a quick swell and a slower settle
+    const phase = (t / BREATH) % 1;
+    const breath = Math.pow(Math.sin(Math.PI * Math.pow(phase, 0.7)), 2);
+    const cov = covAt[Math.round(breath * STEPS)];
+    const rad = R * (1 + SWELL * breath);
     // The emblem
     for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
       const i = x + y * cols;
@@ -183,15 +196,17 @@ export default function create() {
       if (c <= SOLID) continue;
       if (c < EDGE) {
         val[i] = 0.7; // see-through, so darker
-        col[i] = BLUE_GREY;
+        col[i] = breath > 0.6 ? SALMON : BLUE_GREY; // the outline warms as it glows
         continue;
       }
       // The highlight: a diagonal band of light moving across the screen
-      const u = (x + 0.5 - CX) / R, v = ((y + 0.5 - CY) * 2) / R;
+      const u = (x + 0.5 - CX) / rad, v = ((y + 0.5 - CY) * 2) / rad;
       const light = Math.sin((u + v) * 2.2 - t * SWEEP_SPEED);
       const far = Math.hypot(u, v);
       val[i] = 1;
-      col[i] = light > 0.75 || far < 0.25 ? YELLOW : far > 0.72 ? SALMON : GOLD;
+      // At the top of a breath the yellow core spreads out and the salmon rim thins
+      col[i] = light > 0.75 - breath * 0.35 || far < 0.25 + breath * 0.3 ? YELLOW
+        : far > 0.72 + breath * 0.12 ? SALMON : GOLD;
     }
 
     // Embers lifting off the upper spikes, swaying as they rise, cooling and fading out

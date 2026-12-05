@@ -29,6 +29,13 @@
 .term-link:hover,
 .term-link:focus-visible { color: var(--text-bright); text-decoration: underline; }
 
+/* Credits (credits.txt and the CREDITS command): who made it in warm peach, what it is in plain
+   light text, both easy to read on the teal background */
+.credit-name { color: var(--logo-13); text-decoration: none; }
+a.credit-name:hover,
+a.credit-name:focus-visible { color: var(--text-bright); text-decoration: underline; }
+.credit-note { color: var(--text); }
+
 /* Shared entrance animation */
 @keyframes fade-up {
   from { opacity: 0; transform: translateY(4px); }

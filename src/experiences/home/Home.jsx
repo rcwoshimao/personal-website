@@ -30,10 +30,14 @@ import * as galaxy from './art/magic/spiral-galaxy';
 import * as hilbert from './art/magic/hilbert-curve';
 import * as mandelbrot from './art/magic/mandelbrot-zoom';
 import * as star from './art/magic/rotating-star';
-import * as campfire from './art/magic/campfire';
 import * as swirl from './art/swirl-galaxy';
 // The infinity ribbon in shade blocks; './art/infinity-flow' is the same ribbon in line characters
 import * as infinity from './art/infinity-blocks';
+import * as crest from './art/winged-crest-blocks';
+
+// The sparkles on each side of the infinity ribbon, repeated more times than any screen is wide;
+// the CSS cuts them off at the terminal's edge
+const SPARKLES = Array(12).fill('*ੈ✩‧₊˚༺☆༻*ੈ✩‧₊˚').join(' ');
 // The sun sigil in shade blocks; './art/sun-sigil' is the same emblem in characters
 import * as sigil from './art/sun-sigil-blocks';
 import './Home.css';
@@ -152,14 +156,14 @@ const teachingLines = () => TEACHING.flatMap(({ org, skills, role, dates, points
 
 // Featured projects, by name from the projects list, as the same boxes the projects page shows,
 // printed one box at a time
-const FEATURED = ['System design notes', 'Ground Control', 'Toy Harness'];
+const FEATURED = ['Toy Harness', 'System design notes', 'Ground Control'];
 const FEATURED_LINES = FEATURED.map((name) => projectsData.find((p) => p.name === name))
   .filter(Boolean)
   .map((project, i) => <ProjectCard project={project} index={i} />);
 
 // Animated pieces from ASCII Magic (MIT, see art/magic/README.md), all by the same artist,
 // credited once under the intro frame. Each is drawn in cells twice as tall as wide.
-const ART_CREDIT = 'animated ascii art by Kailash · ASCII Magic';
+const ART_CREDIT = 'animated ascii art by Kailash · ASCII Magic   → all credits';
 const ART_SOURCE = 'https://github.com/kailashsr38/ascii-magic-art/tree/main';
 const DAUGHTER_ASPECT = brailleAspect(daughter, 0.83);
 const YIYI_ASPECT = brailleAspect(yiyi, 0.83);
@@ -295,12 +299,19 @@ const Home = () => {
 
   const done = lines === BOOT_LINES.length;
 
-  // Follow the output down like a real terminal, ending at the live prompt. While the intro prints,
-  // only scroll as far as the frame (the pictures beside it already have their space and may reach
-  // lower); once the teaching box prints, follow it down to the end.
+  // The first time home plays, follow the output down like a real terminal, ending at the live prompt.
+  // While the intro prints, only scroll as far as the frame (the pictures beside it already have their
+  // space and may reach lower); once the teaching box prints, follow it down to the end.
+  // Reopening the tab later shows everything at once from the top, without jumping down.
   const endRef = useRef(null);
   const centerRef = useRef(null);
   useEffect(() => {
+    if (!skip) return;
+    const terminal = endRef.current?.closest('.ide-terminal-body');
+    if (terminal) terminal.scrollTop = 0;
+  }, []);
+  useEffect(() => {
+    if (skip) return;
     const printingIntro = done && !reached('featured');
     // When the layout stacks, the middle column's wrapper has no box of its own (display: contents);
     // follow the whole intro area instead
@@ -367,11 +378,13 @@ const Home = () => {
                   )}
                 </SymbolBox>
 
-                {/* One credit for all the animated art, right under the frame */}
+                {/* One credit for the animated art, right under the frame, and a link to every credit (credits.txt) */}
                 {showArt && reached('art') && (
                   <div className="ide-line home-credit" style={{ marginLeft: centerOffset(textWidth(ART_CREDIT), cols + FRAME_PAD) }}>
                     animated ascii art by{' '}
                     <ExtLink className="art-credit" href={ART_SOURCE}>Kailash · ASCII Magic</ExtLink>
+                    {'   '}
+                    <button type="button" className="term-link art-credit" onClick={() => open('credits')}>→ all credits</button>
                   </div>
                 )}
               </div>
@@ -397,6 +410,18 @@ const Home = () => {
             </div>
           </div>
 
+          {/* Between the intro and everything below it: the infinity ribbon, centered, with a trail of
+              sparkles on each side */}
+          {showArt && reached('featured') && (
+            <div className="tile-wide home-divider">
+              <div className="home-sparkles home-sparkles-left" aria-hidden="true"><span>{SPARKLES}</span></div>
+              <div className="grid-pic home-infinity" style={{ '--aspect': artAspect(infinity) }}>
+                <AsciiAnimation piece={infinity} label="An infinity ribbon around a star, animated ASCII art" backdrop={false} />
+              </div>
+              <div className="home-sparkles" aria-hidden="true"><span>{SPARKLES}</span></div>
+            </div>
+          )}
+
           {/* Featured projects in a column on the left; teaching, then github contributions, on the right */}
           {reached('featured') && (
             <div className="tile-wide home-split">
@@ -405,8 +430,8 @@ const Home = () => {
                 {/* Opens the projects tab; the hint teaches the command that does the same */}
                 {reached('teaching') && (
                   <div className="ide-line home-all-projects">
-                    <button className="term-link" onClick={() => open('projects')}>→ see all projects</button>
-                    <span className="term-comment home-cd-hint"> # or type: cd projects</span>
+                    <button className="home-see-all" onClick={() => open('projects')}>see all projects →</button>
+                    <span className="term-comment home-cd-hint"># or type: cd projects</span>
                   </div>
                 )}
                 <PrintLines lines={FEATURED_LINES} interval={120} animate={!skip} onProgress={finish('featured')}
@@ -414,7 +439,8 @@ const Home = () => {
               </div>
               <div className="home-right-col">
                 {reached('teaching') && (
-                  <SymbolBox className="tile" accent={BOX_ACCENTS[1]} title="Teaching Experience">
+                  <SymbolBox className="tile" accent={BOX_ACCENTS[1]}
+                    title={<h2 className="pbox-title home-box-title">Teaching Experience</h2>}>
                     <PrintLines className="home-teaching" lines={teachingLines()} interval={40} animate={!skip} onProgress={finish('teaching')} />
                   </SymbolBox>
                 )}
@@ -434,13 +460,13 @@ const Home = () => {
                   </SymbolBox>
                 )}
                 {/* Sign-off, filling the space under github that the taller featured column leaves:
-                    the spinning star, a cat at the computer (a looping video) and the campfire, in a row
+                    the sun sigil, a cat at the computer (a looping video) and the rotating star, in a row
                     of equal height (on phones, only the cat) */}
                 {reached('video') && (
                   <div className="home-signoff">
                     {showArt && (
-                      <div className="grid-pic" style={{ '--aspect': artAspect(star) }}>
-                        <AsciiAnimation piece={star} label={`${star.meta.name}, animated ASCII art`} backdrop={false} />
+                      <div className="grid-pic" style={{ '--aspect': artAspect(sigil) }}>
+                        <AsciiAnimation piece={sigil} label="A thorny sun emblem, animated ASCII art" backdrop={false} />
                       </div>
                     )}
                     <figure className="tile-cat">
@@ -449,8 +475,8 @@ const Home = () => {
                       </div>
                     </figure>
                     {showArt && (
-                      <div className="grid-pic" style={{ '--aspect': artAspect(campfire) }}>
-                        <AsciiAnimation piece={campfire} label={`${campfire.meta.name}, animated ASCII art`} />
+                      <div className="grid-pic" style={{ '--aspect': artAspect(star) }}>
+                        <AsciiAnimation piece={star} label={`${star.meta.name}, animated ASCII art`} backdrop={false} />
                       </div>
                     )}
                   </div>
@@ -459,14 +485,11 @@ const Home = () => {
             </div>
           )}
 
-          {/* The very end: the infinity ribbon and the sun sigil, side by side and centered */}
+          {/* The very bottom of the page: the winged crest, centered */}
           {showArt && reached('video') && (
-            <div className="tile-wide home-finale">
-              <div className="grid-pic home-infinity" style={{ '--aspect': artAspect(infinity) }}>
-                <AsciiAnimation piece={infinity} label="An infinity ribbon around a star, animated ASCII art" backdrop={false} />
-              </div>
-              <div className="grid-pic home-sigil" style={{ '--aspect': artAspect(sigil) }}>
-                <AsciiAnimation piece={sigil} label="A thorny sun emblem, animated ASCII art" backdrop={false} />
+            <div className="tile-wide home-crest-row">
+              <div className="grid-pic home-crest" style={{ '--aspect': artAspect(crest) }}>
+                <AsciiAnimation piece={crest} label="A winged crest, animated ASCII art" backdrop={false} />
               </div>
             </div>
           )}

@@ -10,9 +10,10 @@ import ExtLink from '../../components/ExtLink/ExtLink';
 import { courses, coursesIntro, techResources, techResourcesIntro } from '../../data/personal-data';
 import './Lists.css';
 
-// A misc subpage: types `cat <file>`, prints its blocks one at a time, then shows the prompt.
+// A document page (the misc subpages, credits.txt): types `cat <file>`, prints its blocks one at a
+// time, then shows the prompt. `path` is the folder the file is in, for the prompt ('' for the root).
 // Plays once per page load, like the other pages.
-const ListPage = ({ id, file, blocks }) => {
+export const ListPage = ({ id, file, blocks, path = 'misc' }) => {
   const skip = usePlayOnce(id);
   const { shown: typed, typing } = useTyping(`cat ${file}`, { skip });
 
@@ -26,11 +27,11 @@ const ListPage = ({ id, file, blocks }) => {
 
   return (
     <>
-      <Prompt path="misc" cursor={typing} status={typing ? undefined : 'ok'}>
+      <Prompt path={path} cursor={typing} status={typing ? undefined : 'ok'}>
         {typed}
       </Prompt>
       <div className="tiles doc-tiles">{blocks.slice(0, shown)}</div>
-      {done && <ShellInput path="misc" />}
+      {done && <ShellInput path={path} />}
       <div ref={endRef} />
     </>
   );

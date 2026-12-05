@@ -224,7 +224,7 @@
 
 .home-empty { color: var(--muted); }
 
-/* Sign-off under github in the right column: the star, the cat at the computer and the campfire,
+/* Sign-off under github in the right column: the sun sigil, the cat at the computer and the rotating star,
    centered in a row, all --signoff-rows rows tall and as wide as their shapes need in whole columns.
    They wrap onto more rows if the column is too narrow. */
 .home-signoff {
@@ -240,26 +240,48 @@
   width: round(nearest, var(--signoff-rows) * var(--row) * var(--aspect), 1ch);
 }
 
-/* The very end, centered in a row (wrapping when narrow): the infinity ribbon, 72 columns wide (or
-   the whole width if less), and the sun sigil, 18 rows tall (the emblem itself about 11, with
-   room around it for its flames and above it for its embers); each as tall or wide as its shape needs */
-.home-finale {
+/* The divider between the intro and everything below it: the infinity ribbon, 48 columns wide (or
+   the whole width if less), as tall as its shape needs in whole rows, centered between two lines
+   of sparkles that run out to the terminal's edges, cut off there */
+.home-divider {
   display: flex;
-  flex-wrap: wrap;
   justify-content: center;
   align-items: center;
-  gap: var(--row) 3ch;
+  gap: 3ch;
 }
-.home-finale .grid-pic > canvas { object-fit: contain; }
 .home-infinity {
-  width: 72ch;
+  flex: none;
+  width: 48ch;
   max-width: 100%;
-  height: round(nearest, 72ch / var(--aspect), var(--row));
+  height: round(nearest, 48ch / var(--aspect), var(--row));
 }
-.home-sigil {
-  height: calc(18 * var(--row));
-  width: round(nearest, 18 * var(--row) * var(--aspect), 1ch);
+.home-infinity > canvas { object-fit: contain; }
+
+/* Each line takes the space left on its side and is cut off at the outer edge: the left one is
+   pinned to the ribbon's side (flex-end), so its overflow is cut on the left */
+/* The winged crest at the very bottom: 64 columns wide (or the whole width if less), centered, as
+   tall as its shape needs in whole rows */
+.home-crest-row { display: flex; justify-content: center; }
+.home-crest {
+  flex: none;
+  width: 64ch;
+  max-width: 100%;
+  height: round(nearest, 64ch / var(--aspect), var(--row));
 }
+.home-crest > canvas { object-fit: contain; }
+
+.home-sparkles {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  overflow: hidden;
+  font-size: 1.4em;
+  line-height: var(--row);
+  white-space: nowrap;
+  color: var(--logo-8);
+  font-weight: bold;
+}
+.home-sparkles-left { justify-content: flex-end; }
 
 .art-credit { color: inherit; }
 .art-credit:hover,
@@ -278,7 +300,35 @@
 }
 /* `.ide` keeps it above the theme's font reset, like .pbox-title */
 .ide .home-featured-title { font-family: var(--font-display); color: var(--text-bright); }
-.home-all-projects { margin-top: var(--row); }
+/* The button, with the hint for the command that does the same on the row below it */
+.home-all-projects {
+  margin-top: var(--row);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+/* "see all projects": a big solid button in the accent color, so it's the first thing to click;
+   two rows tall so the grid stays aligned */
+.home-see-all {
+  font: inherit;
+  font-size: 20px;
+  line-height: calc(2 * var(--row));
+  border: 0;
+  padding: 0 2ch;
+  cursor: pointer;
+  background: var(--accent);
+  color: var(--bg);
+  font-weight: bold;
+}
+.home-see-all:hover,
+.home-see-all:focus-visible { background: var(--text-bright); }
+
+/* The teaching box's title, as big as "Featured Projects" beside it; two rows tall so the grid
+   stays aligned */
+.pbox-title.home-box-title {
+  font-size: 26px;
+  line-height: calc(2 * var(--row));
+}
 
 /* Featured projects | teaching and github: the projects stack in a fixed column, the rest stacks beside them.
    When there's no room for both side by side, the right column wraps below */

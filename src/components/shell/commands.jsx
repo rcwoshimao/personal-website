@@ -19,6 +19,7 @@ import ExtLink from '../ExtLink/ExtLink';
 import { projectsData } from '../../data/personal-data';
 import { SITE, NODES } from '../../data/site';
 import { tagSlug } from '../../services/tags';
+import { credits } from '../../data/credits';
 
 // Marks a command's output as an error
 export const fail = (...lines) => ({ error: true, lines });
@@ -152,7 +153,7 @@ export const COMMANDS = {
     description: 'list what is in this folder (in projects: ls --tag=<tag>)',
     run: (args, shell) => {
       if (shell.path === 'projects') return listProjects(args);
-      const folder = NODES[shell.path];
+      const folder = NODES[shell.path || 'root']; // no path: the root, where credits.txt is
       if (folder?.children) return listFolder(folder, shell);
       const lines = EMPTY_LS[Math.min(emptyLsCount, EMPTY_LS.length - 1)];
       emptyLsCount++;
@@ -209,6 +210,24 @@ export const COMMANDS = {
           after: () => window.location.assign('/v1/'),
         };
       }),
+  },
+
+  CREDITS: {
+    description: 'who made the art on this site',
+    run: (args, shell) => [
+      ...credits.flatMap(({ title, items }, i) => [
+        ...(i ? [''] : []),
+        <span className="term-comment"># {title}</span>,
+        ...items.map(({ name, href, note }) => (
+          <span>
+            {href ? <ExtLink href={href} className="credit-name">→ {name}</ExtLink> : <span className="credit-name">→ {name}</span>}
+            {note && <span className="credit-note"> {note}</span>}
+          </span>
+        )),
+      ]),
+      '',
+      <button type="button" className="term-link" onClick={() => shell.open('credits')}>→ open credits.txt</button>,
+    ],
   },
 
   MIAO: {

@@ -13,6 +13,7 @@ import Home from './experiences/home/Home';
 import Projects from './experiences/projects/Projects';
 import Misc from './experiences/misc/Misc';
 import { Courses, Resources } from './experiences/misc/Lists';
+import Credits from './experiences/credits/Credits';
 import { NODES } from './data/site';
 import { FONT, fontVars } from './services/fonts';
 import './App.css';
@@ -24,6 +25,7 @@ const PAGES = {
   misc: Misc,
   'misc/ucsd-courses': Courses,
   'misc/tech-resources': Resources,
+  credits: Credits,
 };
 
 // Commands that type themselves out when their page opens: the blog lives on its own site, so ask first

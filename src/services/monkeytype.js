@@ -1,8 +1,8 @@
 import { fetchOnce } from './fetchOnce';
 
-// Monkeytype profile, from the public API (no key needed).
-export const MONKEYTYPE_USER = 'rc_woshimao';
-export const MONKEYTYPE_URL = `https://monkeytype.com/profile/${MONKEYTYPE_USER}`;
+// Monkeytype profile, from the public API (no key needed). The username is only used to fetch the
+// stats; the page doesn't show it or link to the profile, since it's also a personal art handle.
+const MONKEYTYPE_USER = 'rc_woshimao';
 
 const API = `https://api.monkeytype.com/users/${MONKEYTYPE_USER}/profile`;
 

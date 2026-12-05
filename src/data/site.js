@@ -25,6 +25,7 @@ export const SITE = {
       ],
     },
     { id: 'blog', label: 'blog.md', page: true },
+    { id: 'credits', label: 'credits.txt', page: true },
   ],
 };
 

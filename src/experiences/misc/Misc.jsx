@@ -10,11 +10,11 @@ import SymbolBox, { BOX_ACCENTS } from '../../components/SymbolBox/SymbolBox';
 import PrintLines from '../../components/PrintLines/PrintLines';
 import FetchState from '../../components/FetchState/FetchState';
 import ExtLink from '../../components/ExtLink/ExtLink';
-import { MONKEYTYPE_USER, MONKEYTYPE_URL, fetchMonkeytype, bestsFor, formatHours } from '../../services/monkeytype';
+import { fetchMonkeytype, bestsFor, formatHours } from '../../services/monkeytype';
 import { fetchSteam, formatPlaytime, formatLastPlayed } from '../../services/steam';
 import './Misc.css';
 
-const MT_COMMAND = `./monkeytype.exe --user ${MONKEYTYPE_USER}`;
+const MT_COMMAND = './monkeytype.exe';
 const STEAM_COMMAND = './steam.exe --favorites --recent';
 
 const topPercent = ({ rank, count }) => `top ${((rank / count) * 100).toFixed(2)}%`;
@@ -29,8 +29,6 @@ const summaryLines = (data) => {
     <><span className="tile-key">typing</span> {formatHours(stats.timeTyping)}</>,
     <><span className="tile-key">streak</span> {streak} days (best {maxStreak})</>,
     ...(ranks.length ? [<><span className="tile-key">rank</span> {ranks.join(' · ')}</>] : []),
-    '',
-    <ExtLink href={MONKEYTYPE_URL}>→ full profile</ExtLink>,
   ];
 };
 

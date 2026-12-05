@@ -74,7 +74,17 @@
       "Bash(grep -n \"#[0-9a-fA-F]\\\\{3,8\\\\}\\\\|rgba\\\\?\\(\" src/styles/theme.css)",
       "Bash(python3 -c \"import PIL; print\\(PIL.__version__\\)\"; ls /System/Library/Fonts/ | grep -i -E \"menlo|sfnsmono|monaco\")",
       "Read(//System/Library/Fonts/**)",
-      "Bash(grep -v \"^[0-9]*:  '[0-9]*',$\")"
+      "Bash(grep -v \"^[0-9]*:  '[0-9]*',$\")",
+      "WebFetch(domain:giphy.com)",
+      "Bash(sed -i '' 's/the cat at the computer and the campfire,/the cat at the computer and the rotating star,/' src/experiences/home/Home.css)",
+      "Bash(sed -i '' 's/rotating earth, rotating star and campfire \\(MIT license\\)/rotating earth and rotating star \\(MIT license\\)/' src/data/credits.js)",
+      "Bash(grep -o 'u5.jsx\\(\"a\",{href:\"https://monkeytype.com/profile/rc_woshimao\"[^}]*}\\)' public/v1/assets/index-ByQyX_9V.js)",
+      "Bash(python3 -I wingtool/convert.py wing/src.png 150 27)",
+      "Bash(python3 togif.py wing/crest.json wing/crest-preview.gif 15)",
+      "Bash(python3 -I -)",
+      "Bash(node dump.mjs /Users/rebeccachen/Desktop/personal-website/src/experiences/home/art/winged-crest-blocks.js 15 7)",
+      "Bash(sed -i '' \"s/^const WHITE_AT = [0-9.]*;/const WHITE_AT = 1.9;/\" /Users/rebeccachen/Desktop/personal-website/src/experiences/home/art/winged-crest-blocks.js)",
+      "Bash(python3 topng.py wing/crest.json wing/f19.png 19)"
     ],
     "additionalDirectories": [
       "/Users/rebeccachen/Desktop/personal-website/src/components/ide/art",
