@@ -361,6 +361,14 @@ a.credit-name:focus-visible { color: var(--text-bright); text-decoration: underl
   word-break: break-word;
 }
 
+/* ASCII/braille art printed by a command (MIAO): rows packed tight and never wrapped */
+.ide-line:has(.term-art) {
+  min-height: 0;
+  line-height: 1.05;
+  letter-spacing: 0;
+  white-space: pre;
+}
+
 /* Live prompt: the real input is invisible, typed text renders inside the prompt line */
 .shell-input {
   position: relative;

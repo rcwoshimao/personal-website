@@ -83,7 +83,7 @@ export const credits = [
     items: [
       {
         name: 'swirl galaxies, infinity ribbon, sun sigil and winged crest',
-        note: "made with Claude. The infinity ribbon, sun sigil and winged crest (Firefly's weapon) are fan art inspired by Honkai: Star Rail; this site is not affiliated with HoYoverse.",
+        note: "made with Claude. The infinity ribbon, sun sigil and winged crest (Firefly's weapon) are fan art inspired by Honkai: Star Rail (爱过); this site is not affiliated with HoYoverse.",
       },
     ],
   },

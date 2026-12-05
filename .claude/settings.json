@@ -85,7 +85,8 @@
       "Bash(node dump.mjs /Users/rebeccachen/Desktop/personal-website/src/experiences/home/art/winged-crest-blocks.js 15 7)",
       "Bash(sed -i '' \"s/^const WHITE_AT = [0-9.]*;/const WHITE_AT = 1.9;/\" /Users/rebeccachen/Desktop/personal-website/src/experiences/home/art/winged-crest-blocks.js)",
       "Bash(python3 topng.py wing/crest.json wing/f19.png 19)",
-      "Bash(git log *)"
+      "Bash(git log *)",
+      "Bash(node -e \"const s=require\\('react-icons/si'\\);console.log\\(['SiPython','SiJavascript','SiReact','SiHtml5','SiCss3','SiCss','SiSwift','SiGit','SiGithub','SiLatex','SiJupyter','SiPandas','SiNumpy','SiNodedotjs','SiVite','SiPytorch','SiScikitlearn','SiFigma','SiClaude','SiAnthropic'].map\\(n=>n+':'+!!s[n]\\).join\\(' '\\)\\)\")"
     ],
     "additionalDirectories": [
       "/Users/rebeccachen/Desktop/personal-website/src/components/ide/art",

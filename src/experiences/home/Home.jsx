@@ -15,7 +15,7 @@ import SymbolBox, { BOX_ACCENTS } from '../../components/SymbolBox/SymbolBox';
 import PrintLines from '../../components/PrintLines/PrintLines';
 import FetchState from '../../components/FetchState/FetchState';
 import ExtLink from '../../components/ExtLink/ExtLink';
-import { INFO, INTRO, SOCIALS, TEACHING } from '../../data/profile';
+import { INFO, INTRO, SOCIALS, TEACHING, TECH_STACK } from '../../data/profile';
 import ContributionGraph from '../../components/ContributionGraph/ContributionGraph';
 import { projectsData } from '../../data/personal-data';
 import ProjectCard from '../../components/ProjectCard/ProjectCard';
@@ -163,6 +163,25 @@ const postLines = (posts = []) => [
   <ExtLink className="home-see-all" href={BLOG_URL}>read more on the blog →</ExtLink>,
 ];
 
+// The tech stack as terminal output, like `ls --icons` (eza): the command, then per group a folder
+// name and its tools in columns, each a brand-colored icon beside its name; a blank row between
+// groups. Printed one group at a time.
+const stackFolder = (group) => `${group.toLowerCase().replace(/\s*&\s*/g, '-').replace(/\s+/g, '-')}/`;
+const STACK_LINES = [
+  ...TECH_STACK.map(({ group, items }) => (
+    <section className="stack-group" aria-label={group}>
+      <h3 className="stack-dir">{stackFolder(group)}</h3>
+      <ul className="stack-list">
+        {items.map(({ label, icon: Icon, color }) => (
+          <li key={label} className="stack-item" style={{ '--brand': color }}>
+            <Icon className="stack-icon" aria-hidden="true" />{label}
+          </li>
+        ))}
+      </ul>
+    </section>
+  )),
+];
+
 // A post counts as new (a pulsing "★ new post" badge) for this many days after its date
 const NEW_POST_DAYS = 21;
 const isRecent = (date) => {
@@ -285,9 +304,10 @@ const STEPS = [
   'featured', // also the latest-post line and the infinity divider above it
   'teaching', // also the "see all projects" link
   'github',
-  'video',
+  'stack', //    also the sun sigil beside it
+  'video', //    the cat under the featured projects
   'blog', //     also the winged crest divider above it
-  'prompt',
+  'prompt', //   also the rotating star divider that ends the page
 ];
 
 const Home = () => {
@@ -480,6 +500,14 @@ const Home = () => {
                 )}
                 <PrintLines lines={FEATURED_LINES} interval={120} animate={!skip} onProgress={finish('featured')}
                   className="card-grid" lineClassName="" />
+                {/* A cat at the computer (a looping video) under the projects */}
+                {reached('video') && (
+                  <figure className="tile-cat home-featured-cat">
+                    <div className="grid-pic home-pic" style={{ '--aspect': CAT_COMPUTER_ASPECT }}>
+                      <LoopVideo src={catComputer} label="A cat at the computer" onReady={() => markDone('video')} />
+                    </div>
+                  </figure>
+                )}
               </div>
               <div className="home-right-col">
                 {reached('teaching') && (
@@ -503,24 +531,16 @@ const Home = () => {
                     </FetchState>
                   </SymbolBox>
                 )}
-                {/* Sign-off, filling the space under github that the taller featured column leaves:
-                    the sun sigil, a cat at the computer (a looping video) and the rotating star, in a row
-                    of equal height (on phones, only the cat) */}
-                {reached('video') && (
-                  <div className="home-signoff">
+                {/* Tech stack under github, the Flame Chaser's sun sigil beside it (on phones, the box alone) */}
+                {reached('stack') && (
+                  <div className="home-stack-row">
+                    <SymbolBox className="tile" accent={BOX_ACCENTS[4]} footer="tools i reach for" title="tech stack">
+                      <PrintLines lines={STACK_LINES} interval={150} animate={!skip} onProgress={finish('stack')}
+                        className="stack-grid" lineClassName="" />
+                    </SymbolBox>
                     {showArt && (
-                      <div className="grid-pic" style={{ '--aspect': artAspect(sigil) }}>
+                      <div className="grid-pic home-pic home-stack-sigil" style={{ '--aspect': artAspect(sigil) }}>
                         <AsciiAnimation piece={sigil} label="A thorny sun emblem, animated ASCII art" backdrop={false} />
-                      </div>
-                    )}
-                    <figure className="tile-cat">
-                      <div className="grid-pic" style={{ '--aspect': CAT_COMPUTER_ASPECT }}>
-                        <LoopVideo src={catComputer} label="A cat at the computer" onReady={() => markDone('video')} />
-                      </div>
-                    </figure>
-                    {showArt && (
-                      <div className="grid-pic" style={{ '--aspect': artAspect(star) }}>
-                        <AsciiAnimation piece={star} label={`${star.meta.name}, animated ASCII art`} backdrop={false} />
                       </div>
                     )}
                   </div>
@@ -548,6 +568,15 @@ const Home = () => {
                 <div className="ide-line"><span className="boot-status">[..]</span> fetching recent posts</div>
               )}
             </SymbolBox>
+          )}
+
+          {/* The end of the page: the rotating star between sparkles */}
+          {showArt && reached('prompt') && (
+            <Divider>
+              <div className="grid-pic home-end-star" style={{ '--aspect': artAspect(star) }}>
+                <AsciiAnimation piece={star} label={`${star.meta.name}, animated ASCII art`} backdrop={false} />
+              </div>
+            </Divider>
           )}
         </div>
       )}

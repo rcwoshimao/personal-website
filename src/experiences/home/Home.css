@@ -249,21 +249,25 @@
 
 .home-empty { color: var(--muted); }
 
-/* Sign-off under github in the right column: the sun sigil, the cat at the computer and the rotating star,
-   centered in a row, all --signoff-rows rows tall and as wide as their shapes need in whole columns.
-   They wrap onto more rows if the column is too narrow. */
-.home-signoff {
-  --signoff-rows: 10;
+/* A picture set by height: --pic-rows rows tall (10 unless set), as wide as its shape needs in
+   whole columns (the cat under the projects, the sun sigil beside the tech stack) */
+.home-pic {
+  height: calc(var(--pic-rows, 10) * var(--row));
+  width: round(nearest, var(--pic-rows, 10) * var(--row) * var(--aspect), 1ch);
+}
+.home-featured-cat { display: flex; justify-content: center; margin-top: var(--row); }
+
+/* The tech stack box and the sun sigil beside it, centered on each other; the box takes what the
+   sigil leaves (at least 30 columns), and the sigil drops below when the column is too narrow for both */
+.home-stack-row {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   justify-content: center;
-  align-items: flex-end;
-  gap: var(--row) 3ch;
+  gap: var(--row) 2ch;
 }
-.home-signoff .grid-pic {
-  height: calc(var(--signoff-rows) * var(--row));
-  width: round(nearest, var(--signoff-rows) * var(--row) * var(--aspect), 1ch);
-}
+.home-stack-row > .pbox { flex: 1 1 30ch; }
+.home-stack-sigil { flex: none; --pic-rows: 12; max-width: 100%; }
 
 /* The dividers between sections: a piece of art (the infinity ribbon under the intro, Firefly's winged
    crest above the blog posts), 48 columns wide (or the whole width if less), as tall as its shape
@@ -284,6 +288,50 @@
 }
 .home-infinity > canvas,
 .home-crest > canvas { object-fit: contain; }
+/* The rotating star that ends the page is sized by height instead: 10 rows tall */
+.home-end-star {
+  flex: none;
+  height: calc(10 * var(--row));
+  width: round(nearest, 10 * var(--row) * var(--aspect), 1ch);
+  max-width: 100%;
+}
+
+/* Tech stack, as `ls --icons` output: the command, then each group as a folder name with its tools
+   below in columns (as many 16-column ones as fit, like ls), one row each, a third of a row
+   between groups. Each icon in its brand color (--brand, set per tool), its name in the text color. */
+.stack-grid { padding-bottom: var(--row); }
+.stack-cmd { color: var(--text-bright); }
+.stack-group { margin-top: calc(var(--row) / 3); }
+.stack-dir {
+  margin: 0;
+  font-size: inherit;
+  font-weight: bold;
+  line-height: var(--row);
+  color: var(--accent);
+}
+.stack-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(16ch, 1fr));
+  column-gap: 2ch;
+  margin: 0;
+  padding: 0 0 0 2ch; /* indented under its folder */
+  list-style: none;
+}
+.stack-item {
+  display: flex;
+  align-items: center;
+  gap: 1ch;
+  min-width: 0;
+  line-height: var(--row);
+  white-space: nowrap;
+  color: var(--text);
+}
+.stack-icon {
+  flex: none;
+  font-size: 1.1em;
+  color: var(--brand);
+}
+.stack-item:hover { color: var(--text-bright); }
 
 /* The newest post, one line between the intro and the infinity ribbon, centered */
 .home-latest { min-height: calc(2 * var(--row)); text-align: center; }
@@ -431,13 +479,13 @@ a.home-see-all { display: inline-block; text-decoration: none; }
   .home-side .grid-pic { width: 100%; height: auto; aspect-ratio: var(--aspect); }
   .home-side .grid-pic > canvas { height: auto; }
 
-  /* The cat at the computer: a small sign-off, centered */
-  .home-signoff .grid-pic {
+  /* The cat at the computer: small and centered */
+  .home-pic {
     width: min(100%, 24ch);
     height: auto;
     aspect-ratio: var(--aspect);
   }
-  .home-signoff .grid-pic > video { height: auto; }
+  .home-pic > video { height: auto; }
 
   /* Featured projects take the full width, with teaching and github below */
   .home-featured-col { flex-basis: 100%; }

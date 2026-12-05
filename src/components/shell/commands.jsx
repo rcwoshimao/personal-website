@@ -22,6 +22,10 @@ import { tagSlug } from '../../services/tags';
 import { BLOG_URL } from '../../services/blog';
 import { credits } from '../../data/credits';
 import { nextWhoami, isOwner, setOwner } from '../../services/visitor';
+import alienCat from '../../experiences/home/art/alien-cat.txt?raw';
+
+// Braille art for MIAO, one entry per line
+const ALIEN_CAT = alienCat.replace(/\n+$/, '').split('\n');
 
 // Marks a command's output as an error
 export const fail = (...lines) => ({ error: true, lines });
@@ -233,7 +237,8 @@ export const COMMANDS = {
 
   MIAO: {
     description: 'miao',
-    run: () => ['HELLO NIAONAIAOAAOAOAO'],
+    // The alien cat, printed one line at a time
+    run: () => ALIEN_CAT.map((line) => <span className="term-art">{line}</span>),
   },
 
   // Prints "guest" like a real terminal, then one thing the browser gives away about them; each run
