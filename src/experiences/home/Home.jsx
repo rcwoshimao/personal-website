@@ -1,6 +1,10 @@
 import { useContext, useEffect, useRef, useState } from 'react';
 import { ShellContext } from '../../components/shell/shellContext';
 import { usePlayOnce } from '../../services/usePlayOnce';
+import { useSteps } from '../../services/useSteps';
+import { useTyping } from '../../services/useTyping';
+import { useFetch } from '../../services/useFetch';
+import { useMediaQuery, PHONE } from '../../services/useMediaQuery';
 import { prefersReducedMotion } from '../../services/motion';
 import { scrollTerminalToReveal } from '../../services/terminalScroll';
 import Prompt from '../../components/Prompt/Prompt';
@@ -9,6 +13,8 @@ import DotClock from '../../components/DotClock/DotClock';
 import BrailleArt, { brailleAspect } from '../../components/BrailleArt/BrailleArt';
 import SymbolBox, { BOX_ACCENTS } from '../../components/SymbolBox/SymbolBox';
 import PrintLines from '../../components/PrintLines/PrintLines';
+import FetchState from '../../components/FetchState/FetchState';
+import ExtLink from '../../components/ExtLink/ExtLink';
 import { INFO, INTRO, SOCIALS, TEACHING } from '../../data/profile';
 import ContributionGraph from '../../components/ContributionGraph/ContributionGraph';
 import { projectsData } from '../../data/personal-data';
@@ -120,7 +126,7 @@ const linkLines = (cols) => {
         {row.map(({ label, href }, i) => (
           <span key={label}>
             {i > 0 && LINK_GAP}
-            <a className="term-link" href={href} target="_blank" rel="noopener noreferrer">→ {label}</a>
+            <ExtLink href={href}>→ {label}</ExtLink>
           </span>
         ))}
       </span>
@@ -143,8 +149,6 @@ const FEATURED = ['System design notes', 'Ground Control', 'Toy Harness'];
 const FEATURED_LINES = FEATURED.map((name) => projectsData.find((p) => p.name === name))
   .filter(Boolean)
   .map((project, i) => <ProjectCard project={project} index={i} />);
-
-const CONTRIB_ERROR = [<span className="contrib-error">github: could not load contributions, try again later</span>];
 
 // Animated pieces from ASCII Magic (MIT, see art/magic/README.md), all by the same artist,
 // credited once under the intro frame. Each is drawn in cells twice as tall as wide.
@@ -247,51 +251,27 @@ const STEPS = [
   'video',
   'prompt',
 ];
-const at = (name) => STEPS.indexOf(name);
 
 const Home = () => {
   const skip = usePlayOnce('home');
   const { open } = useContext(ShellContext);
-  const [typed, setTyped] = useState(skip ? COMMAND.length : 0);
+  const command = useTyping(COMMAND, { skip, delay: 130 });
   const [lines, setLines] = useState(skip ? BOOT_LINES.length : 0);
   const [progress, setProgress] = useState(skip ? PROGRESS_DOTS : 0);
-  // Index into STEPS of the step currently printing
-  const [stage, setStage] = useState(skip ? at('prompt') : 0);
-  const [printed, setPrinted] = useState(0);
-  const [contrib, setContrib] = useState(null);
-  const [contribFailed, setContribFailed] = useState(false);
+  const { reached, finish, markDone, stage, printed } = useSteps(STEPS, skip);
+  // Fetched right away, so the graph is usually ready by the time its box prints
+  const contrib = useFetch(fetchContributions);
   const [frameRef, cols] = useColumns(FRAME_COLS);
   const heroRef = useCenterRows();
+  // Phones leave out the animated art: too small to enjoy there, and each one keeps redrawing
+  const showArt = !useMediaQuery(PHONE);
 
-  // Start fetching right away so the graph is usually ready by the time its box prints
+  // Once the command is typed, the boot lines print, the progress line filling in dots
   useEffect(() => {
-    let live = true;
-    fetchContributions()
-      .then((d) => live && setContrib(d))
-      .catch(() => live && setContribFailed(true));
-    return () => { live = false; };
-  }, []);
-
-  // Whether a step has started printing (so everything it shows is on screen)
-  const reached = (name) => stage >= at(name);
-  // Marks a step finished, starting the next one
-  const markDone = (name) => setStage((s) => Math.max(s, at(name) + 1));
-  // Progress handler for a step: counts printed lines (for scrolling) and moves on when complete
-  const finish = (name) => (_, complete) => {
-    setPrinted((p) => p + 1);
-    if (complete) markDone(name);
-  };
-
-  useEffect(() => {
-    if (skip) return;
+    if (skip || command.typing) return undefined;
 
     const timers = [];
     let t = 120;
-    for (let i = 1; i <= COMMAND.length; i++) {
-      t += 12;
-      timers.push(setTimeout(() => setTyped(i), t));
-    }
-    t += 120;
     for (let i = 1; i <= BOOT_LINES.length; i++) {
       t += 110;
       timers.push(setTimeout(() => setLines(i), t));
@@ -304,9 +284,8 @@ const Home = () => {
       }
     }
     return () => timers.forEach(clearTimeout);
-  }, [skip]);
+  }, [skip, command.typing]);
 
-  const typing = typed < COMMAND.length;
   const done = lines === BOOT_LINES.length;
 
   // Follow the output down like a real terminal, ending at the live prompt. While the intro prints,
@@ -321,12 +300,12 @@ const Home = () => {
     const center = centerRef.current;
     const intro = center && getComputedStyle(center).display === 'contents' ? center.parentElement : center;
     scrollTerminalToReveal(printingIntro ? intro : endRef.current);
-  }, [typed, lines, progress, done, stage, printed, contrib, contribFailed]);
+  }, [command.shown, lines, progress, done, stage, printed, contrib]);
 
   return (
     <>
-      <Prompt path="home" cursor={typing || (!done && lines === 0)} status={done ? 'ok' : undefined}>
-        {COMMAND.slice(0, typed)}
+      <Prompt path="home" cursor={command.typing || (!done && lines === 0)} status={done ? 'ok' : undefined}>
+        {command.shown}
       </Prompt>
 
       {BOOT_LINES.slice(0, lines).map(({ status, text, progress: isProgress }) => {
@@ -350,7 +329,7 @@ const Home = () => {
               <div ref={centerRef} className="home-center">
                 <div className="home-clock"><DotClock /></div>
 
-                <SymbolBox className="tile home-frame" accent={BOX_ACCENTS[0]} title={<h2 className="pbox-title">whoami</h2>}>
+                <SymbolBox className="tile home-frame" accent={BOX_ACCENTS[0]} title="whoami">
                   <div ref={frameRef} className="home-measure" aria-hidden="true"><span className="grid-probe">0000000000</span></div>
                   <div className="grid-pic home-logo" style={{ marginLeft: centerOffset(LOGO_COLS, cols) }}>
                     <BrailleArt art={rcLogo} colors={rcColors} label="RC logo" squash={0.83} animate={!skip} onProgress={finish('logo')} />
@@ -368,21 +347,22 @@ const Home = () => {
                 </SymbolBox>
 
                 {/* One credit for all the animated art, right under the frame */}
-                {reached('art') && (
+                {showArt && reached('art') && (
                   <div className="ide-line home-credit" style={{ marginLeft: centerOffset(textWidth(ART_CREDIT), cols + FRAME_PAD) }}>
                     animated ascii art by{' '}
-                    <a className="art-credit" href={ART_SOURCE} target="_blank" rel="noopener noreferrer">Kailash · ASCII Magic</a>
+                    <ExtLink className="art-credit" href={ART_SOURCE}>Kailash · ASCII Magic</ExtLink>
                   </div>
                 )}
               </div>
 
-              {/* Left of the frame: my daughter, then the galaxy and the mandelbrot zoom */}
+              {/* Left of the frame: my daughter, then the galaxy and the mandelbrot zoom (on phones,
+                  the cats sit side by side under the frame, without the art) */}
               <div className="home-side home-left">
                 <SidePic aspect={DAUGHTER_ASPECT} caption="my daughter" show={reached('daughter')} showCaption={reached('yiyi')}>
                   <BrailleArt art={daughter} colors={daughterColors} label="my cat" squash={0.83} backdrop="#000" dot={0.48} animate={!skip} onProgress={finish('daughter')} />
                 </SidePic>
-                <ArtPic piece={galaxy} show={reached('art')} />
-                <ArtPic piece={mandelbrot} show={reached('art')} />
+                {showArt && <ArtPic piece={galaxy} show={reached('art')} />}
+                {showArt && <ArtPic piece={mandelbrot} show={reached('art')} />}
               </div>
 
               {/* Right of the frame: yiyi, then the hilbert curve and the earth */}
@@ -390,8 +370,8 @@ const Home = () => {
                 <SidePic aspect={YIYI_ASPECT} caption={<>17 years.<br />Not a fan of me.<br />Loved anyway.</>} show={reached('yiyi')} showCaption={reached('art')}>
                   <BrailleArt art={yiyi} colors={yiyiColors} label="Yiyi, my old cat" squash={0.83} backdrop="#000" dot={0.48} animate={!skip} onProgress={finish('yiyi')} />
                 </SidePic>
-                <ArtPic piece={hilbert} show={reached('art')} backdrop={false} />
-                <ArtPic piece={earth} show={reached('art')} />
+                {showArt && <ArtPic piece={hilbert} show={reached('art')} backdrop={false} />}
+                {showArt && <ArtPic piece={earth} show={reached('art')} />}
               </div>
             </div>
           </div>
@@ -405,7 +385,7 @@ const Home = () => {
                 {reached('teaching') && (
                   <div className="ide-line home-all-projects">
                     <button className="term-link" onClick={() => open('projects')}>→ see all projects</button>
-                    <span className="term-comment"> # or type: cd projects</span>
+                    <span className="term-comment home-cd-hint"> # or type: cd projects</span>
                   </div>
                 )}
                 <PrintLines lines={FEATURED_LINES} interval={120} animate={!skip} onProgress={finish('featured')}
@@ -413,26 +393,23 @@ const Home = () => {
               </div>
               <div className="home-right-col">
                 {reached('teaching') && (
-                  <SymbolBox className="tile" accent={BOX_ACCENTS[1]} title={<h2 className="pbox-title">Teaching Experience</h2>}>
+                  <SymbolBox className="tile" accent={BOX_ACCENTS[1]} title="Teaching Experience">
                     <PrintLines className="home-teaching" lines={teachingLines()} interval={40} animate={!skip} onProgress={finish('teaching')} />
                   </SymbolBox>
                 )}
                 {reached('github') && (
-                  <SymbolBox className="tile tile-contrib" accent={BOX_ACCENTS[5]} footer="github" title={<h2 className="pbox-title">github contributions</h2>}>
-                    {contrib ? (
-                      <>
-                        <div className="ide-line contrib-total">
-                          <a className="term-link" href={GITHUB_URL} target="_blank" rel="noopener noreferrer">
-                            {contrib.total.toLocaleString()}
-                          </a> contributions on GitHub in the last year
-                        </div>
-                        <ContributionGraph weeks={contrib.weeks} animate={!skip} onProgress={finish('github')} />
-                      </>
-                    ) : contribFailed ? (
-                      <PrintLines lines={CONTRIB_ERROR} animate={!skip} onProgress={finish('github')} />
-                    ) : (
-                      <div className="ide-line"><span className="boot-status">[..]</span> fetching contributions from github</div>
-                    )}
+                  <SymbolBox className="tile tile-contrib" accent={BOX_ACCENTS[5]} footer="github" title="github contributions">
+                    <FetchState {...contrib} what="contributions from github" error="github: could not load contributions, try again later"
+                      animate={!skip} onProgress={finish('github')}>
+                      {({ total, weeks }) => (
+                        <>
+                          <div className="ide-line contrib-total">
+                            <ExtLink href={GITHUB_URL}>{total.toLocaleString()}</ExtLink> contributions on GitHub in the last year
+                          </div>
+                          <ContributionGraph weeks={weeks} animate={!skip} onProgress={finish('github')} />
+                        </>
+                      )}
+                    </FetchState>
                   </SymbolBox>
                 )}
               </div>

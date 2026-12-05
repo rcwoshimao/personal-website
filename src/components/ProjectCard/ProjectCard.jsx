@@ -1,5 +1,6 @@
 import { tagSlug } from '../../services/tags';
-import SymbolBox, { BOX_ACCENTS } from '../SymbolBox/SymbolBox';
+import SymbolBox, { accentAt } from '../SymbolBox/SymbolBox';
+import ExtLink from '../ExtLink/ExtLink';
 import './ProjectCard.css';
 
 // A project in a symbol box: gif, description, date and tags, with a "view project" link in the footer.
@@ -12,15 +13,15 @@ const ProjectCard = ({ project, index = 0, activeTag, onTag }) => {
     <SymbolBox
       footer={
         // The title is the link screen readers and the keyboard use; this one is for the eyes and fingers
-        <a className="pbox-view" href={link} target="_blank" rel="noopener noreferrer" tabIndex={-1} aria-hidden="true">
+        <ExtLink className="pbox-view" href={link} tabIndex={-1} aria-hidden="true">
           view project →
-        </a>
+        </ExtLink>
       }
-      accent={BOX_ACCENTS[index % BOX_ACCENTS.length]}
+      accent={accentAt(index)}
       title={
-        <a className="pbox-title" href={link} target="_blank" rel="noopener noreferrer">
+        <ExtLink className="pbox-title" href={link}>
           {name}
-        </a>
+        </ExtLink>
       }
     >
       {image ? (

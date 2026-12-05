@@ -52,7 +52,18 @@
       "Bash(set -e)",
       "Bash(git add *)",
       "Bash(sed -i '' \"s#'\\\\./pages/#'./experiences/#\" src/App.jsx)",
-      "Bash(sed -i '' \"s#/src/pages/#/src/experiences/#\" notes-map.html)"
+      "Bash(sed -i '' \"s#/src/pages/#/src/experiences/#\" notes-map.html)",
+      "Bash(ls node_modules | grep -iE \"^\\(playwright|puppeteer|@playwright\\)\" ; ls ~/Library/Caches/ms-playwright 2>/dev/null | head; which chromium google-chrome 2>/dev/null; ls \"/Applications/Google Chrome.app\" 2>/dev/null | head -1)",
+      "Read(//Applications/Google Chrome.app/**)",
+      "Bash(node fail.js)",
+      "Bash(mkdir -p functions/api)",
+      "Bash(git mv *)",
+      "Bash(rmdir api *)",
+      "Bash(ffprobe -v error -show_entries stream=width,height,nb_frames,r_frame_rate -of csv public/v1/assets/candles_thumbnail-CBem_U9S.gif)",
+      "Bash(npm run *)",
+      "Bash(node shots.js after)",
+      "Bash(node smoke.js)",
+      "Bash(pkill -f \"vite preview --port 4173\")"
     ],
     "additionalDirectories": [
       "/Users/rebeccachen/Desktop/personal-website/src/components/ide/art",

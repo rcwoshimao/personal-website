@@ -1,0 +1,7 @@
+# The archived old site (public/v1) is a single-page app: its page routes all load v1/index.html.
+# Listed one by one, since a catch-all /v1/* would also catch its real files (v1/assets/...).
+/v1/projects              /v1/index.html  200
+/v1/projects/cse101map    /v1/index.html  200
+/v1/projects/cse20map     /v1/index.html  200
+/v1/misc                  /v1/index.html  200
+/v1/misc/courseworks      /v1/index.html  200

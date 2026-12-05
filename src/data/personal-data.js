@@ -171,6 +171,13 @@ export const projectsData = [
 
 ];
 
+// The paragraph above the courses on misc/ucsd-courses.md
+export const coursesIntro =
+  'I am a class of 2026 Sixth College student in Cognitive Science with a Machine Learning specialization at UCSD. ' +
+  'For folks looking at this site in the future, the information here will be outdated; but I still would love to ' +
+  'document and look back at the good times I had here in college. I will not be listing all courses here, but a ' +
+  'selected few that I find interesting and worthy of talking about.';
+
 export const courses = [
 
   {
@@ -267,6 +274,9 @@ export const courses = [
 
 ]
 // Learning resources I recommend, grouped by topic (misc/tech-resources.md)
+// The line above the resources on misc/tech-resources.md
+export const techResourcesIntro = 'Those are the resources I have used to learn things throughout the years!';
+
 export const techResources = [
   {
     topic: "Interview Preparation",

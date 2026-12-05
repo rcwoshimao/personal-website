@@ -15,7 +15,9 @@
 // (e.g. "theme pink" -> run(['pink'])). Names are matched ignoring case.
 // `shell` holds UI actions from shellContext.js (e.g. shell.open('projects')).
 
+import ExtLink from '../ExtLink/ExtLink';
 import { projectsData } from '../../data/personal-data';
+import { SITE, NODES } from '../../data/site';
 import { tagSlug } from '../../services/tags';
 
 // Marks a command's output as an error
@@ -39,7 +41,7 @@ const openTab = (url) => {
 // key press; the printed link is the fallback.
 const openPortfolio = () => openTab(ART_PORTFOLIO);
 
-const termLink = (url) => <a className="term-link" href={url} target="_blank" rel="noopener noreferrer">{url}</a>;
+const termLink = (url) => <ExtLink href={url}>{url}</ExtLink>;
 
 const ACCESS_DENIED = [
   'Exception in thread "main" java.lang.SecurityException: access denied',
@@ -62,23 +64,22 @@ const ACCESS_DENIED = [
 // Printed one block per line
 const HIGH_ENERGY = '◢◤◢◤◢◤◢◤◢◤◢◤ ◢◤◢◤◢◤前方高能！前方高能！◢◤◢◤◢◤ ◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤ ◢◤◢◤◢◤挡住屏幕◢◤◢◤◢◤ ◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤ ◢◤◢◤◢'.split(' ');
 
-// Folders `cd` can enter, mapped to the page they open
+// Places `cd` can go, mapped to the page they open: every top-level page of the site map
+// (cd home, cd projects, ...), plus a few aliases
 const CD_TARGETS = {
+  ...Object.fromEntries(SITE.children.filter((n) => n.page).map(({ id }) => [id, id])),
   '~': 'home',
-  home: 'home',
-  projects: 'projects',
-  blog: 'blog',
   blogs: 'blog',
-  misc: 'misc',
 };
 
-// Files in the explorer, so `cd` into one says "not a directory"
-const FILES = new Set([
-  'home.exe',
-  'blog.md',
-  ...['ucsd-courses.md', 'tech-resources.md'].flatMap((file) => [file, `misc/${file}`]),
-  ...projectsData.flatMap(({ name }) => [`${tagSlug(name)}.exe`, `projects/${tagSlug(name)}.exe`]),
-]);
+// Files in the explorer (by name, and by path inside their folder), so `cd` into one says "not a directory"
+const FILES = new Set();
+const addFiles = (folder) => folder.children.forEach((node) => {
+  if (node.children) return addFiles(node);
+  FILES.add(node.label);
+  if (folder !== SITE) FILES.add(`${folder.id}/${node.label}`);
+});
+addFiles(SITE);
 
 // What `ls` prints in a folder with nothing in it; each repeat gets a little more exasperated
 const EMPTY_LS = [
@@ -90,10 +91,17 @@ const EMPTY_LS = [
 ];
 let emptyLsCount = 0;
 
-// The files of the misc folder, opened as tabs when clicked
-const MISC_FILES = [
-  { file: 'ucsd-courses.md', page: 'misc/ucsd-courses' },
-  { file: 'tech-resources.md', page: 'misc/tech-resources' },
+// `ls` in any other folder: its files as clickable names, opening a tab or a link
+const listFolder = (folder, shell) => [
+  <div className="ls-grid">
+    {folder.children.map(({ id, label, page, href }) => (page ? (
+      <button key={id} type="button" className="term-link ls-file" onClick={() => shell.open(id)}>
+        {label}
+      </button>
+    ) : (
+      <ExtLink key={id} href={href} title={label}>{label}</ExtLink>
+    )))}
+  </div>,
 ];
 
 // `ls` in projects: every project as a clickable file name, optionally filtered by --tag=<tag>
@@ -107,9 +115,9 @@ const listProjects = (args) => {
   return [
     <div className="ls-grid">
       {projects.map(({ name, link }) => (
-        <a key={name} className="term-link" href={link} target="_blank" rel="noopener noreferrer" title={`${tagSlug(name)}.exe`}>
+        <ExtLink key={name} href={link} title={`${tagSlug(name)}.exe`}>
           {tagSlug(name)}.exe
-        </a>
+        </ExtLink>
       ))}
     </div>,
     `${projects.length} item${projects.length === 1 ? '' : 's'}`,
@@ -144,17 +152,8 @@ export const COMMANDS = {
     description: 'list what is in this folder (in projects: ls --tag=<tag>)',
     run: (args, shell) => {
       if (shell.path === 'projects') return listProjects(args);
-      if (shell.path === 'misc') {
-        return [
-          <div className="ls-grid">
-            {MISC_FILES.map(({ file, page }) => (
-              <button key={file} type="button" className="term-link ls-file" onClick={() => shell.open(page)}>
-                {file}
-              </button>
-            ))}
-          </div>,
-        ];
-      }
+      const folder = NODES[shell.path];
+      if (folder?.children) return listFolder(folder, shell);
       const lines = EMPTY_LS[Math.min(emptyLsCount, EMPTY_LS.length - 1)];
       emptyLsCount++;
       return lines;

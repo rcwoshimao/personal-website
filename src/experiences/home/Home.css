@@ -206,7 +206,6 @@
   height: round(nearest, 80ch / var(--aspect), var(--row));
   margin-left: max(0ch, round(down, (100% - 80ch) / 2, 1ch));
 }
-.contrib-error { color: var(--error); }
 
 .art-credit { color: inherit; }
 .art-credit:hover,
@@ -238,3 +237,47 @@
 .home-featured-col { flex: 0 0 40ch; max-width: 100%; }
 .home-featured-col .card-grid { grid-template-columns: minmax(0, 1fr); gap: var(--row); margin: 0; }
 .home-right-col { flex: 1 1 50ch; min-width: 0; display: flex; flex-direction: column; gap: var(--row); }
+
+/* Phones (the explorer's drawer breakpoint, see PHONE in useMediaQuery.js): one column, the clock,
+   then the frame, then my two cats side by side; Home.jsx leaves out the animated art and its credit.
+   Written with plain media queries and aspect-ratio rather than container queries and round(),
+   so older phones that lack those get the same layout. */
+@media (max-width: 640px) {
+  .home-hero-grid {
+    --center: 0;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas: 'clock clock' 'frame frame' 'left right';
+    gap: var(--row) 2ch;
+    width: auto;
+  }
+
+  .home-center { display: contents; }
+  .home-clock { grid-area: clock; margin-left: 0 !important; }
+  .home-clock .dot-clock-date { white-space: nowrap; } /* the date on one line, past the clock's width */
+  .home-frame { grid-area: frame; width: auto; height: auto; }
+  .home-tiles .home-frame .pbox-body { padding-inline: 2ch; }
+  .home-palette { margin-top: var(--row); }
+
+  /* Each cat as wide as its half; the canvas keeps its own shape (height: auto), and aspect-ratio
+     holds its space before it's drawn */
+  .home-side { flex-direction: column; align-items: stretch; }
+  .home-side .grid-pic { width: 100%; height: auto; aspect-ratio: var(--aspect); }
+  .home-side .grid-pic > canvas { height: auto; }
+
+  /* The cat at the computer: a small sign-off, centered */
+  .home-computer .grid-pic {
+    width: min(100%, 36ch);
+    height: auto;
+    aspect-ratio: var(--aspect);
+    margin: 0 auto;
+  }
+  .home-computer .grid-pic > video { height: auto; }
+
+  /* Featured projects take the full width, with teaching and github below */
+  .home-featured-col { flex-basis: 100%; }
+}
+
+/* Touch screens have no keyboard at the prompt, so the "type: cd projects" hint doesn't apply */
+@media (pointer: coarse) {
+  .home-cd-hint { display: none; }
+}

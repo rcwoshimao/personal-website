@@ -1,7 +1,7 @@
-// Vercel serverless function: GET /api/steam
+// Cloudflare Pages Function: GET /api/steam
 // Steam's Web API needs a secret key and doesn't allow browser requests, so the site asks this instead.
-// Needs STEAM_API_KEY and STEAM_ID (your 64-bit Steam ID) as environment variables.
-// In dev, vite.config.js serves this same handler.
+// Needs STEAM_API_KEY and STEAM_ID (your 64-bit Steam ID) as secrets in the Pages project settings
+// (locally, in .env). In dev, vite.config.js serves the same steamResponse.
 
 const STEAM = 'https://api.steampowered.com';
 // The banner at the top of a game's store page. Older games keep it at this address; newer ones
@@ -56,16 +56,19 @@ const getImage = async (appid) => {
   }
 };
 
-const send = (res, status, body, cache) => {
-  res.statusCode = status;
-  res.setHeader('Content-Type', 'application/json');
-  if (cache) res.setHeader('Cache-Control', cache);
-  res.end(JSON.stringify(body));
-};
+// How long a Steam answer is reused before asking Steam again
+const CACHE_SECONDS = 600;
 
-export default async function handler(req, res) {
-  const { STEAM_API_KEY: key, STEAM_ID: steamid } = process.env;
-  if (!key || !steamid) return send(res, 500, { error: 'STEAM_API_KEY or STEAM_ID is not set' });
+const json = (status, body, cache) =>
+  new Response(JSON.stringify(body), {
+    status,
+    headers: { 'Content-Type': 'application/json', ...(cache && { 'Cache-Control': cache }) },
+  });
+
+// The /api/steam answer, as a Response. env holds STEAM_API_KEY and STEAM_ID.
+export async function steamResponse(env) {
+  const { STEAM_API_KEY: key, STEAM_ID: steamid } = env;
+  if (!key || !steamid) return json(500, { error: 'STEAM_API_KEY or STEAM_ID is not set' });
 
   try {
     const [summary, owned] = await Promise.all([
@@ -103,15 +106,28 @@ export default async function handler(req, res) {
       achievements: achievements[g.appid],
     });
 
-    send(res, 200, {
+    return json(200, {
       name: player.personaname,
       profile: player.profileurl,
       status: STATES[player.personastate] ?? 'offline',
       playing: player.gameextrainfo ?? null,
       recent: recent.map(toGame),
       favorites: favorites.map(toGame),
-    }, 's-maxage=600, stale-while-revalidate=3600'); // Vercel's edge caches it for 10 minutes
+    }, `public, max-age=${CACHE_SECONDS}`);
   } catch (err) {
-    send(res, 502, { error: err.message });
+    return json(502, { error: err.message });
   }
+}
+
+// Cloudflare's entry point. Good answers are kept in Cloudflare's cache for CACHE_SECONDS, so
+// visitors don't each set off a dozen Steam requests. (The cache only works on the custom domain,
+// not on *.pages.dev, where every request goes to Steam.)
+export async function onRequestGet({ request, env, waitUntil }) {
+  const cache = caches.default;
+  const cached = await cache.match(request);
+  if (cached) return cached;
+
+  const res = await steamResponse(env);
+  if (res.ok) waitUntil(cache.put(request, res.clone()));
+  return res;
 }

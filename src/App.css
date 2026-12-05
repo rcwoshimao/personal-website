@@ -14,16 +14,6 @@
   -webkit-text-stroke: var(--font-stroke) currentColor;
 }
 
-/* Buttons look like plain text unless styled otherwise (:where keeps this easy to override) */
-:where(.ide) button {
-  padding: 0;
-  background: none;
-  border: none;
-  color: inherit;
-  font: inherit;
-  cursor: pointer;
-}
-
 /* The [ok] / [..] mark of boot-style lines (home, projects) */
 .boot-status { color: var(--accent); }
 
@@ -376,9 +366,6 @@
   inset: 0;
   width: 100%;
   opacity: 0;
-  border: none;
-  padding: 0;
-  font: inherit;
   caret-color: transparent;
 }
 
@@ -546,11 +533,5 @@
   text-overflow: ellipsis;
 }
 
-.ls-file {
-  background: none;
-  border: 0;
-  padding: 0;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
+/* Buttons are plain text already (see reset.css); this only stops them centering their label */
+.ls-file { text-align: left; }

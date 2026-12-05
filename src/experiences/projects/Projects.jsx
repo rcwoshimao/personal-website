@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { usePlayOnce } from '../../services/usePlayOnce';
 import { prefersReducedMotion } from '../../services/motion';
+import { useTyping } from '../../services/useTyping';
 import Prompt from '../../components/Prompt/Prompt';
 import ShellInput from '../../components/shell/ShellInput';
 import ProjectCard from '../../components/ProjectCard/ProjectCard';
@@ -38,9 +39,8 @@ const Projects = () => {
   const skip = usePlayOnce('projects');
   const [reducedMotion] = useState(prefersReducedMotion);
   const [tag, setTag] = useState(null);
-  const command = commandFor(tag);
-  const [typed, setTyped] = useState(skip ? command.length : 0);
-  const typedOut = typed >= command.length;
+  const command = useTyping(commandFor(tag), { skip });
+  const typedOut = !command.typing;
   // Steps of the loading bar shown so far; the cards print once it's full
   const [step, setStep] = useState(skip ? BAR_STEPS : 0);
   const [schedule, setSchedule] = useState(makeSchedule);
@@ -48,15 +48,7 @@ const Projects = () => {
   const [timed, setTimed] = useState(!skip && !reducedMotion);
   const done = typedOut && step >= BAR_STEPS;
 
-  // Type the current command one character at a time
-  useEffect(() => {
-    if (typedOut) return;
-    const delay = typed === 0 ? 80 : 12;
-    const id = setTimeout(() => setTyped(typed + 1), delay);
-    return () => clearTimeout(id);
-  }, [typed, typedOut]);
-
-  // Then fill the loading bar
+  // Once the command is typed, fill the loading bar
   useEffect(() => {
     if (!typedOut || step >= BAR_STEPS) return;
     const id = setTimeout(() => setStep(step + 1), schedule.delays[step]);
@@ -67,7 +59,7 @@ const Projects = () => {
   const filterBy = (next) => {
     const nextTag = next === tag ? null : next;
     setTag(nextTag);
-    setTyped(reducedMotion ? commandFor(nextTag).length : 0);
+    command.restart({ instant: reducedMotion });
     setStep(reducedMotion ? BAR_STEPS : 0);
     setSchedule(makeSchedule());
     setTimed(!reducedMotion);
@@ -97,7 +89,7 @@ const Projects = () => {
       </div>
 
       <Prompt path="projects" cursor={!typedOut} status={done ? 'ok' : undefined}>
-        {command.slice(0, typed)}
+        {command.shown}
       </Prompt>
 
       {typedOut && (done ? (

@@ -164,7 +164,15 @@ const ShellInput = ({ path, initial }) => {
     setBrowsing(null);
   };
 
-  const autoPrompt = autoTyping && <Prompt path={path}>{initial.slice(0, autoTyped)}</Prompt>;
+  // The live line: the command typing itself, an open question, or the prompt with what's typed so far
+  // (always empty on touch screens, which have no input)
+  const liveLine = autoTyping ? (
+    <Prompt path={path}>{initial.slice(0, autoTyped)}</Prompt>
+  ) : pending ? (
+    <Question {...pending} selected={selected} onPick={answer} rollOut={animate} />
+  ) : (
+    <Prompt path={path}>{value}</Prompt>
+  );
 
   return (
     <>
@@ -190,17 +198,9 @@ const ShellInput = ({ path, initial }) => {
         </Fragment>
       ))}
 
-      {isTouch ? (
-        autoTyping ? autoPrompt : pending ? <Question {...pending} selected={selected} onPick={answer} rollOut={animate} /> : <Prompt path={path} />
-      ) : (
+      {isTouch ? liveLine : (
         <label className="shell-input">
-          {autoTyping ? (
-            autoPrompt
-          ) : pending ? (
-            <Question {...pending} selected={selected} onPick={answer} rollOut={animate} />
-          ) : (
-            <Prompt path={path}>{value}</Prompt>
-          )}
+          {liveLine}
           <input
             ref={inputRef}
             className="shell-field"

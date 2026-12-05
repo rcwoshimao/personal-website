@@ -1,23 +1,10 @@
-// Steam games, from the site's own /api/steam (see api/steam.mjs; the key stays on the server).
-
-// Fetched once per page load; reopening the tab reuses the same request
-let request;
+// Steam games, from the site's own /api/steam (see functions/api/steam.js; the key stays on the server).
+import { fetchOnce } from './fetchOnce';
 
 // Resolves to { name, profile, status, playing, favorites, recent }, where each list holds
 // { name, image, url, recent, total, lastPlayed, achievements: { done, total } | null }
 // (playtime in minutes, lastPlayed in unix seconds)
-export const fetchSteam = () => {
-  request ??= fetch('/api/steam')
-    .then((res) => {
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      return res.json();
-    })
-    .catch((err) => {
-      request = undefined; // let the next visit try again
-      throw err;
-    });
-  return request;
-};
+export const fetchSteam = fetchOnce('/api/steam');
 
 export const formatPlaytime = (minutes) => (minutes < 60 ? `${minutes}m` : `${(minutes / 60).toFixed(1)}h`);
 

@@ -1,20 +1,22 @@
 import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
 
-// In dev, serve /api/steam with the same handler Vercel runs in production
+// In dev, serve /api/steam from the same code the Cloudflare Pages Function runs in production
 const steamApi = (env) => ({
   name: 'steam-api',
   configureServer(server) {
-    server.middlewares.use('/api/steam', async (req, res) => {
-      for (const name of ['STEAM_API_KEY', 'STEAM_ID']) if (env[name]) process.env[name] = env[name];
-      const { default: handler } = await server.ssrLoadModule('/api/steam.mjs');
-      handler(req, res);
+    server.middlewares.use('/api/steam', async (_req, res) => {
+      const { steamResponse } = await server.ssrLoadModule('/functions/api/steam.js');
+      const answer = await steamResponse(env);
+      res.statusCode = answer.status;
+      answer.headers.forEach((value, name) => res.setHeader(name, value));
+      res.end(await answer.text());
     });
   },
 });
 
 // The archived old site lives prebuilt in public/v1. Its page routes (/v1, /v1/projects, ...)
-// all load public/v1/index.html, like the /v1 rewrite in vercel.json does in production.
+// all load public/v1/index.html, like the /v1 rules in public/_redirects do in production.
 const v1Fallback = () => {
   const rewrite = (req, _res, next) => {
     const path = req.url.split('?')[0];
