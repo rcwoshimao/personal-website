@@ -63,7 +63,18 @@
       "Bash(npm run *)",
       "Bash(node shots.js after)",
       "Bash(node smoke.js)",
-      "Bash(pkill -f \"vite preview --port 4173\")"
+      "Bash(pkill -f \"vite preview --port 4173\")",
+      "Bash(ffprobe -v error -show_entries stream=width,height,duration -of csv src/experiences/home/art/cat_computer.mp4)",
+      "Bash(pkill -f \"vite --port 5179\")",
+      "Bash(grep -n -i \"color\\\\|#[0-9a-f]\\\\{3,6\\\\}\\\\|var\\(--\" src/components/Starfield/Starfield.jsx src/components/Starfield/Starfield.css)",
+      "Bash(curl -sL -A \"Mozilla/5.0\" -o app.js \"https://ascii-motion.app/assets/index-Cy2dzugi.js\")",
+      "Bash(grep -o -i \"[^\\\\\"']\\\\{0,60\\\\}licen[cs]e[^\\\\\"']\\\\{0,100\\\\}\" app.js)",
+      "Bash(LC_ALL=C grep -o -i \".\\\\{0,80\\\\}licen[cs]e.\\\\{0,120\\\\}\" app.js)",
+      "Bash(node --no-warnings /private/tmp/claude-501/s/477621571635/scratchpad/print-galaxy.mjs /Users/rebeccachen/Desktop/personal-website/src/experiences/home/art/swirl-galaxy.js)",
+      "Bash(grep -n \"#[0-9a-fA-F]\\\\{3,8\\\\}\\\\|rgba\\\\?\\(\" src/styles/theme.css)",
+      "Bash(python3 -c \"import PIL; print\\(PIL.__version__\\)\"; ls /System/Library/Fonts/ | grep -i -E \"menlo|sfnsmono|monaco\")",
+      "Read(//System/Library/Fonts/**)",
+      "Bash(grep -v \"^[0-9]*:  '[0-9]*',$\")"
     ],
     "additionalDirectories": [
       "/Users/rebeccachen/Desktop/personal-website/src/components/ide/art",

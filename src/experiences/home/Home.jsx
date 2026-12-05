@@ -29,6 +29,13 @@ import * as earth from './art/magic/earth-rotating';
 import * as galaxy from './art/magic/spiral-galaxy';
 import * as hilbert from './art/magic/hilbert-curve';
 import * as mandelbrot from './art/magic/mandelbrot-zoom';
+import * as star from './art/magic/rotating-star';
+import * as campfire from './art/magic/campfire';
+import * as swirl from './art/swirl-galaxy';
+// The infinity ribbon in shade blocks; './art/infinity-flow' is the same ribbon in line characters
+import * as infinity from './art/infinity-blocks';
+// The sun sigil in shade blocks; './art/sun-sigil' is the same emblem in characters
+import * as sigil from './art/sun-sigil-blocks';
 import './Home.css';
 
 const COMMAND = './home.exe';
@@ -327,7 +334,21 @@ const Home = () => {
               <div className="grid-row-probe" aria-hidden="true" />
               {/* The clock, the frame and the art credit stay together in the middle column */}
               <div ref={centerRef} className="home-center">
-                <div className="home-clock"><DotClock /></div>
+                <div className="home-clock">
+                  <DotClock />
+                  {/* A galaxy on each side of the clock, mirror images of each other, hanging off its
+                      sides so the clock stays centered */}
+                  {showArt && (
+                    <>
+                      <div className="home-clock-art home-clock-left" style={{ '--aspect': artAspect(swirl) }}>
+                        <AsciiAnimation piece={swirl} label="A spiral galaxy, animated ASCII art" backdrop={false} />
+                      </div>
+                      <div className="home-clock-art home-clock-right" style={{ '--aspect': artAspect(swirl) }}>
+                        <AsciiAnimation piece={swirl.mirrored} label="A spiral galaxy, animated ASCII art" backdrop={false} />
+                      </div>
+                    </>
+                  )}
+                </div>
 
                 <SymbolBox className="tile home-frame" accent={BOX_ACCENTS[0]} title="whoami">
                   <div ref={frameRef} className="home-measure" aria-hidden="true"><span className="grid-probe">0000000000</span></div>
@@ -412,17 +433,42 @@ const Home = () => {
                     </FetchState>
                   </SymbolBox>
                 )}
+                {/* Sign-off, filling the space under github that the taller featured column leaves:
+                    the spinning star, a cat at the computer (a looping video) and the campfire, in a row
+                    of equal height (on phones, only the cat) */}
+                {reached('video') && (
+                  <div className="home-signoff">
+                    {showArt && (
+                      <div className="grid-pic" style={{ '--aspect': artAspect(star) }}>
+                        <AsciiAnimation piece={star} label={`${star.meta.name}, animated ASCII art`} backdrop={false} />
+                      </div>
+                    )}
+                    <figure className="tile-cat">
+                      <div className="grid-pic" style={{ '--aspect': CAT_COMPUTER_ASPECT }}>
+                        <LoopVideo src={catComputer} label="A cat at the computer" onReady={() => markDone('video')} />
+                      </div>
+                    </figure>
+                    {showArt && (
+                      <div className="grid-pic" style={{ '--aspect': artAspect(campfire) }}>
+                        <AsciiAnimation piece={campfire} label={`${campfire.meta.name}, animated ASCII art`} />
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
             </div>
           )}
 
-          {/* Sign-off: a cat at the computer, centered, as a looping video */}
-          {reached('video') && (
-            <figure className="tile-wide tile-cat home-computer">
-              <div className="grid-pic" style={{ '--aspect': CAT_COMPUTER_ASPECT }}>
-                <LoopVideo src={catComputer} label="A cat at the computer" onReady={() => markDone('video')} />
+          {/* The very end: the infinity ribbon and the sun sigil, side by side and centered */}
+          {showArt && reached('video') && (
+            <div className="tile-wide home-finale">
+              <div className="grid-pic home-infinity" style={{ '--aspect': artAspect(infinity) }}>
+                <AsciiAnimation piece={infinity} label="An infinity ribbon around a star, animated ASCII art" backdrop={false} />
               </div>
-            </figure>
+              <div className="grid-pic home-sigil" style={{ '--aspect': artAspect(sigil) }}>
+                <AsciiAnimation piece={sigil} label="A thorny sun emblem, animated ASCII art" backdrop={false} />
+              </div>
+            </div>
           )}
         </div>
       )}

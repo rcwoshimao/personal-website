@@ -50,8 +50,8 @@
 /* Intro area: the clock, frame and art credit stacked in the middle, a column of pictures on each
    side. The row fills the terminal's width, rounded down to a whole column, like a full-screen
    terminal app. The frame needs 76 columns; the sides get the columns left over, but only as many
-   as keep each picture column within --side-rows rows: a quarter taller than the middle (32 rows:
-   clock 4, frame 27, credit 1), so the pictures stay big without towering over it. Past that, the
+   as keep each picture column within --side-rows rows: a little taller than the middle (37 rows:
+   clock 9, frame 27, credit 1), so the pictures stay big without towering over it. Past that, the
    frame takes the rest. At least 24 columns a side, or the layout stacks (below). */
 .home-hero { container-type: inline-size; }
 
@@ -131,7 +131,29 @@
   margin-left: round(down, (100% - 20ch) / 2, 1ch);
 }
 
+/* With the galaxies beside it, the clock's row is --clock-rows tall and the clock sits in its middle */
+.home-clock {
+  --clock-rows: 9;
+  position: relative;
+  height: calc(var(--clock-rows) * var(--row));
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
 .home-clock .dot-clock { max-width: none; margin-top: 0; }
+
+/* The galaxies beside the clock: as tall as its row, as wide as their shape needs (rounded down,
+   so they fit the 28 columns beside the clock at the frame's narrowest), two columns away from it.
+   Out of the flow, so the clock stays centered. */
+.home-clock-art {
+  position: absolute;
+  top: 0;
+  height: calc(var(--clock-rows) * var(--row));
+  width: round(down, var(--clock-rows) * var(--row) * var(--aspect), 1ch);
+}
+.home-clock-art > canvas { display: block; width: 100%; height: 100%; object-fit: contain; }
+.home-clock-left { right: calc(100% + 2ch); }
+.home-clock-right { left: calc(100% + 2ch); }
 .home-clock .dot-clock-date { margin-top: 4px; padding-left: 0; line-height: 1.4; }
 
 /* Art credit: one line under the frame, centered in code */
@@ -169,6 +191,10 @@
   .home-palette { margin-top: var(--row); }
   .home-clock,
   .home-credit { margin-left: 0 !important; }
+  /* The clock moves to the left edge here, leaving no room beside it: no galaxies, and the clock's
+     row shrinks back to the clock */
+  .home-clock-art { display: none; }
+  .home-clock { --clock-rows: 4; }
 }
 
 .contrib-total { color: var(--text); }
@@ -198,13 +224,41 @@
 
 .home-empty { color: var(--muted); }
 
-/* Cat at the computer: 80 columns wide (or the whole width if less), centered to a whole column,
-   as tall as its shape needs in whole rows */
-.home-computer .grid-pic {
-  width: 80ch;
+/* Sign-off under github in the right column: the star, the cat at the computer and the campfire,
+   centered in a row, all --signoff-rows rows tall and as wide as their shapes need in whole columns.
+   They wrap onto more rows if the column is too narrow. */
+.home-signoff {
+  --signoff-rows: 10;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: flex-end;
+  gap: var(--row) 3ch;
+}
+.home-signoff .grid-pic {
+  height: calc(var(--signoff-rows) * var(--row));
+  width: round(nearest, var(--signoff-rows) * var(--row) * var(--aspect), 1ch);
+}
+
+/* The very end, centered in a row (wrapping when narrow): the infinity ribbon, 72 columns wide (or
+   the whole width if less), and the sun sigil, 18 rows tall (the emblem itself about 11, with
+   room around it for its flames and above it for its embers); each as tall or wide as its shape needs */
+.home-finale {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: var(--row) 3ch;
+}
+.home-finale .grid-pic > canvas { object-fit: contain; }
+.home-infinity {
+  width: 72ch;
   max-width: 100%;
-  height: round(nearest, 80ch / var(--aspect), var(--row));
-  margin-left: max(0ch, round(down, (100% - 80ch) / 2, 1ch));
+  height: round(nearest, 72ch / var(--aspect), var(--row));
+}
+.home-sigil {
+  height: calc(18 * var(--row));
+  width: round(nearest, 18 * var(--row) * var(--aspect), 1ch);
 }
 
 .art-credit { color: inherit; }
@@ -265,13 +319,12 @@
   .home-side .grid-pic > canvas { height: auto; }
 
   /* The cat at the computer: a small sign-off, centered */
-  .home-computer .grid-pic {
-    width: min(100%, 36ch);
+  .home-signoff .grid-pic {
+    width: min(100%, 24ch);
     height: auto;
     aspect-ratio: var(--aspect);
-    margin: 0 auto;
   }
-  .home-computer .grid-pic > video { height: auto; }
+  .home-signoff .grid-pic > video { height: auto; }
 
   /* Featured projects take the full width, with teaching and github below */
   .home-featured-col { flex-basis: 100%; }
