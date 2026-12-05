@@ -3,7 +3,7 @@
    site's owner supplied.
    On a fine grid, the emblem is shaded by how much of each cell it covers (sampled smoothly from an
    80 x 80 coverage grid). Its body is gold, salmon toward the rim, with a darker blue-grey outline,
-   and a band of yellow light sweeps across it. It breathes: every few seconds it swells a little
+   and a band of yellow light sweeps across it. It breathes: every few seconds it swells
    and glows, its yellow core spreading and its outline warming to salmon, then settles. Embers lift off its upper spikes, sway as they rise,
    cool from yellow through gold and salmon to blue-grey, and fade out; the emblem sits low in the
    grid to leave them room.
@@ -34,8 +34,8 @@ const CX = 60, CY = 36, R = 42;
 
 const SWEEP_SPEED = 1.1; // how fast the highlight sweeps across
 const BREATH = 4.5;      // seconds per breath
-const SWELL = 0.05;      // how much bigger it grows at the top of a breath
-const STEPS = 12;        // sizes worked out ahead of time between resting and full swell
+const SWELL = 0.2;       // how much bigger it grows at the top of a breath
+const STEPS = 20;        // sizes worked out ahead of time between resting and full swell
 const EMBERS = 22;
 
 // prettier-ignore
@@ -195,8 +195,9 @@ export default function create() {
       const c = cov[i];
       if (c <= SOLID) continue;
       if (c < EDGE) {
-        val[i] = 0.7; // see-through, so darker
-        col[i] = breath > 0.6 ? SALMON : BLUE_GREY; // the outline warms as it glows
+        // The outline warms to salmon as it glows, and turns solid at the top of the breath
+        val[i] = breath > 0.75 ? 1 : 0.7; // see-through (so darker) the rest of the time
+        col[i] = breath > 0.45 ? SALMON : BLUE_GREY;
         continue;
       }
       // The highlight: a diagonal band of light moving across the screen
@@ -205,8 +206,8 @@ export default function create() {
       const far = Math.hypot(u, v);
       val[i] = 1;
       // At the top of a breath the yellow core spreads out and the salmon rim thins
-      col[i] = light > 0.75 - breath * 0.35 || far < 0.25 + breath * 0.3 ? YELLOW
-        : far > 0.72 + breath * 0.12 ? SALMON : GOLD;
+      col[i] = light > 0.75 - breath * 0.6 || far < 0.25 + breath * 0.6 ? YELLOW
+        : far > 0.72 + breath * 0.2 ? SALMON : GOLD;
     }
 
     // Embers lifting off the upper spikes, swaying as they rise, cooling and fading out
