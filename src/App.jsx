@@ -16,7 +16,11 @@ import { Courses, Resources } from './experiences/misc/Lists';
 import Credits from './experiences/credits/Credits';
 import { NODES } from './data/site';
 import { FONT, fontVars } from './services/fonts';
+import { startVisit, recordTab } from './services/visitor';
 import './App.css';
+
+// Starts noticing this visit for the WHOAMI command (all kept in the visitor's own browser)
+startVisit();
 
 // What each page of the site map (data/site.js) shows. A page not listed here is a plain terminal.
 const PAGES = {
@@ -39,6 +43,7 @@ const App = () => {
   const [sidebarWidth, setSidebarWidth] = useState(SIDEBAR_DEFAULT);
 
   const open = (id) => {
+    recordTab(id);
     if (!tabs.includes(id)) setTabs([...tabs, id]);
     setActive(id);
     if (NODES[id].children) setExpanded(new Set([...expanded, id]));

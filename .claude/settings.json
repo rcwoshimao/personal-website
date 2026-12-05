@@ -84,7 +84,8 @@
       "Bash(python3 -I -)",
       "Bash(node dump.mjs /Users/rebeccachen/Desktop/personal-website/src/experiences/home/art/winged-crest-blocks.js 15 7)",
       "Bash(sed -i '' \"s/^const WHITE_AT = [0-9.]*;/const WHITE_AT = 1.9;/\" /Users/rebeccachen/Desktop/personal-website/src/experiences/home/art/winged-crest-blocks.js)",
-      "Bash(python3 topng.py wing/crest.json wing/f19.png 19)"
+      "Bash(python3 topng.py wing/crest.json wing/f19.png 19)",
+      "Bash(git log *)"
     ],
     "additionalDirectories": [
       "/Users/rebeccachen/Desktop/personal-website/src/components/ide/art",

@@ -7,6 +7,7 @@ import { pastCommands, remember } from './commandHistory';
 import { ShellContext } from './shellContext';
 import { scrollTerminalToBottom } from '../../services/terminalScroll';
 import { prefersReducedMotion } from '../../services/motion';
+import { recordCommand } from '../../services/visitor';
 
 const MAX_INPUT = 100;
 
@@ -157,7 +158,7 @@ const ShellInput = ({ path, initial }) => {
     if (e.key === 'ArrowUp' || e.key === 'ArrowDown') return browseHistory(e);
     if (e.key !== 'Enter') return;
     const command = value.trim();
-    if (command) remember(command);
+    if (command) { remember(command); recordCommand(); }
     const result = command ? runCommand(command, shell) : null;
     setHistory(result?.clear ? [] : keepRecent([...history, { input: value, result }]));
     setValue('');

@@ -9,9 +9,9 @@ import { prefersReducedMotion } from '../../services/motion';
 const FONT_SIZE = 12;
 const LINE = FONT_SIZE * 1.15;
 // Twinkling is slow, so a low frame rate looks the same and costs less
-const FPS = 12;
+const FPS = 8;
 // Animation was tuned at 20 fps; scale each step so speeds stay the same at any FPS
-const STEP = 20 / FPS;
+const STEP = 10 / FPS;
 const STAR_DENSITY = 0.09; // stars per character cell
 
 // Star glyphs from dimmest to brightest (index 0 = invisible)

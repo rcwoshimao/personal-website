@@ -130,13 +130,23 @@ const linkLines = () => [
   </span>,
 ];
 
+// Buttons under the teaching: the resume (from the socials) and every experience (LinkedIn's list)
+const RESUME_URL = SOCIALS.find(({ label }) => label === 'resume').href;
+const EXPERIENCE_URL = 'https://docs.google.com/document/d/1Yv5ym9m05G0Pq_AWwiIaXIdCLAekrKbW8FzWx8qAxtY/edit?usp=sharing';
+
 // Teaching: per place, a header row (place and dates), the role and skills, then bullet points;
-// a blank row between places
+// a blank row between places; then the resume and experience buttons
 const teachingLines = () => TEACHING.flatMap(({ org, skills, role, dates, points }, i) => [
   ...(i ? [''] : []),
   <span className="teach-head"><span className="teach-org">{org}</span><span className="teach-dates">{dates}</span></span>,
   <span><span className="teach-role">{role}</span> <span className="teach-skills">· {skills}</span></span>,
   ...points.map((point) => <span className="teach-point">- {point}</span>),
+]).concat([
+  '',
+  <span className="home-button-row">
+    <ExtLink className="home-see-all" href={RESUME_URL}>see my resume →</ExtLink>
+    <ExtLink className="home-see-all" href={EXPERIENCE_URL}>see all my experiences →</ExtLink>
+  </span>,
 ]);
 
 // Recent blog posts: each one's title (a link) and date, then its summary if it has one. Always ends
@@ -150,8 +160,15 @@ const postLines = (posts = []) => [
     ...(summary ? [<span className="post-summary">{summary}</span>] : []),
   ]),
   ...(posts.length ? [''] : []),
-  <ExtLink href={BLOG_URL}>→ read more on the blog</ExtLink>,
+  <ExtLink className="home-see-all" href={BLOG_URL}>read more on the blog →</ExtLink>,
 ];
+
+// A post counts as new (a pulsing "★ new post" badge) for this many days after its date
+const NEW_POST_DAYS = 21;
+const isRecent = (date) => {
+  const [y, m, d] = date.split('-').map(Number);
+  return (Date.now() - new Date(y, m - 1, d)) / 86400000 <= NEW_POST_DAYS;
+};
 
 // Featured projects, by name from the projects list, as the same boxes the projects page shows,
 // printed one box at a time
@@ -265,11 +282,11 @@ const STEPS = [
   'daughter', // also the color strip under the intro
   'yiyi', //     also my daughter's caption
   'art', //      also the links, the art credit and yiyi's caption
-  'blog', //     also the infinity divider above it
-  'featured', // also the sparkle divider above it
+  'featured', // also the latest-post line and the infinity divider above it
   'teaching', // also the "see all projects" link
   'github',
   'video',
+  'blog', //     also the winged crest divider above it
   'prompt',
 ];
 
@@ -283,6 +300,7 @@ const Home = () => {
   // Fetched right away, so the graph is usually ready by the time its box prints
   const contrib = useFetch(fetchContributions);
   const blog = useFetch(fetchRecentPosts);
+  const latest = blog.data?.[0];
   const [frameRef, cols] = useColumns(FRAME_COLS);
   const heroRef = useCenterRows();
   // Phones leave out the animated art: too small to enjoy there, and each one keeps redrawing
@@ -323,7 +341,7 @@ const Home = () => {
   }, []);
   useEffect(() => {
     if (skip) return;
-    const printingIntro = done && !reached('blog');
+    const printingIntro = done && !reached('featured');
     // When the layout stacks, the middle column's wrapper has no box of its own (display: contents);
     // follow the whole intro area instead
     const center = centerRef.current;
@@ -379,7 +397,6 @@ const Home = () => {
                   </div>
                   {reached('info') && <PrintLines className="home-info" lines={infoLines(cols)} animate={!skip} onProgress={finish('info')} />}
                   {reached('intro') && <PrintLines className="home-intro" lines={introLines(cols)} animate={!skip} onProgress={finish('intro')} />}
-                  {reached('art') && <PrintLines className="home-links" lines={linkLines()} animate={!skip} onProgress={finish('art')} />}
                   {reached('daughter') && (
                     <div className="ide-line home-palette" aria-hidden="true">
                       <span className="tile-palette" style={{ marginLeft: centerOffset(PALETTE_COLS, cols) }}>
@@ -387,6 +404,7 @@ const Home = () => {
                       </span>
                     </div>
                   )}
+                  {reached('art') && <PrintLines className="home-links" lines={linkLines()} animate={!skip} onProgress={finish('art')} />}
                 </SymbolBox>
 
                 {/* One credit for the animated art, right under the frame, and a link to every credit (credits.txt) */}
@@ -412,7 +430,7 @@ const Home = () => {
 
               {/* Right of the frame: yiyi, then the hilbert curve and the earth */}
               <div className="home-side home-right">
-                <SidePic aspect={YIYI_ASPECT} caption={<>17 years.<br />Not a fan of me.<br />Loved anyway.</>} show={reached('yiyi')} showCaption={reached('art')}>
+                <SidePic aspect={YIYI_ASPECT} caption={<>17 years...Not a fan of me. Loved anyways.</>} show={reached('yiyi')} showCaption={reached('art')}>
                   <BrailleArt art={yiyi} colors={yiyiColors} label="Yiyi, my old cat" squash={0.83} backdrop="#000" dot={0.48} animate={!skip} onProgress={finish('yiyi')} />
                 </SidePic>
                 {showArt && <ArtPic piece={hilbert} show={reached('art')} backdrop={false} />}
@@ -421,30 +439,32 @@ const Home = () => {
             </div>
           </div>
 
-          {/* Between the intro and everything below it: the infinity ribbon, centered */}
-          {showArt && reached('blog') && (
+          {/* Under the intro: one line with my newest post (a link to the blog if the feed can't be
+              reached), then the infinity ribbon. The line keeps its row while the feed loads, so
+              nothing below it moves when the post appears */}
+          {reached('featured') && (
+            <div className="tile-wide ide-line home-latest">
+              {latest ? (
+                <ExtLink className="latest-banner" href={latest.url}>
+                  <span className={`latest-badge${isRecent(latest.date) ? ' is-new' : ''}`}>
+                    {isRecent(latest.date) ? '★ newest blog post' : 'latest blog post'}
+                  </span>
+                  <span className="latest-title">{latest.title}</span>
+                  <span className="latest-date">{formatPostDate(latest.date)}</span>
+                  <span className="latest-arrow" aria-hidden="true">read →</span>
+                </ExtLink>
+              ) : blog.data || blog.failed ? (
+                <ExtLink href={BLOG_URL}>→ read my blog</ExtLink>
+              ) : null}
+            </div>
+          )}
+          {showArt && reached('featured') && (
             <Divider>
               <div className="grid-pic home-infinity" style={{ '--aspect': artAspect(infinity) }}>
                 <AsciiAnimation piece={infinity} label="An infinity ribbon around a star, animated ASCII art" backdrop={false} />
               </div>
             </Divider>
           )}
-
-          {/* Recent blog posts, across the whole width. If the feed can't be reached, the box quietly
-              shows just the link to the blog */}
-          {reached('blog') && (
-            <SymbolBox className="tile tile-wide" accent={BOX_ACCENTS[3]} footer="two grains of salt"
-              title={<h2 className="pbox-title home-box-title">Recent Posts</h2>}>
-              {blog.data || blog.failed ? (
-                <PrintLines lines={postLines(blog.data ?? undefined)} interval={60} animate={!skip} onProgress={finish('blog')} />
-              ) : (
-                <div className="ide-line"><span className="boot-status">[..]</span> fetching recent posts</div>
-              )}
-            </SymbolBox>
-          )}
-
-          {/* Between the posts and the projects: a plain line of sparkles */}
-          {showArt && reached('featured') && <Divider />}
 
           {/* Featured projects in a column on the left; teaching, then github contributions, on the right */}
           {reached('featured') && (
@@ -509,13 +529,25 @@ const Home = () => {
             </div>
           )}
 
-          {/* The very bottom of the page: the winged crest, centered */}
-          {showArt && reached('video') && (
-            <div className="tile-wide home-crest-row">
+          {/* After the projects: Firefly's winged crest between sparkles, then my recent blog posts
+              across the whole width. If the feed can't be reached, the box quietly shows just the
+              link to the blog */}
+          {showArt && reached('blog') && (
+            <Divider>
               <div className="grid-pic home-crest" style={{ '--aspect': artAspect(crest) }}>
                 <AsciiAnimation piece={crest} label="A winged crest, animated ASCII art" backdrop={false} />
               </div>
-            </div>
+            </Divider>
+          )}
+          {reached('blog') && (
+            <SymbolBox className="tile tile-wide" accent={BOX_ACCENTS[3]} footer="two grains of salt"
+              title={<h2 className="pbox-title home-box-title">Recent Posts On My Blog</h2>}>
+              {blog.data || blog.failed ? (
+                <PrintLines lines={postLines(blog.data ?? undefined)} interval={60} animate={!skip} onProgress={finish('blog')} />
+              ) : (
+                <div className="ide-line"><span className="boot-status">[..]</span> fetching recent posts</div>
+              )}
+            </SymbolBox>
           )}
         </div>
       )}

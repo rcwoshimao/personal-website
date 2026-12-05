@@ -21,6 +21,7 @@ import { SITE, NODES } from '../../data/site';
 import { tagSlug } from '../../services/tags';
 import { BLOG_URL } from '../../services/blog';
 import { credits } from '../../data/credits';
+import { nextWhoami, isOwner, setOwner } from '../../services/visitor';
 
 // Marks a command's output as an error
 export const fail = (...lines) => ({ error: true, lines });
@@ -235,9 +236,47 @@ export const COMMANDS = {
     run: () => ['HELLO NIAONAIAOAAOAOAO'],
   },
 
+  // Prints "guest" like a real terminal, then one thing the browser gives away about them; each run
+  // reveals the next, and after the last it starts over (all read in their browser; see
+  // services/visitor.js). On Rebecca's own browsers it knows it's her.
   WHOAMI: {
     description: 'who am i',
-    run: () => ['guest'],
+    run: () => {
+      const owner = isOwner();
+      const { lines, first, last } = nextWhoami();
+      const comment = (text) => <span className="term-comment">{text}</span>;
+      if (last) {
+        return [
+          owner ? 'rebecca' : 'guest',
+          'that\'s everything I know about you.',
+          '...for now 👀',
+          comment('(just a reminder: none of it was saved or sent anywhere. thanks for playing along! type whoami to start over)'),
+        ];
+      }
+      return [
+        owner ? 'rebecca' : 'guest',
+        ...lines,
+        // The first fact each round comes with a reassurance, so nobody wonders if they're tracked
+        ...(first ? [comment('(don\'t worry, this is just for fun! it\'s only what your browser already tells every website,'),
+          comment(' worked out right here on your device. nothing is saved, sent, or tracked. promise ✦)')] : []),
+        comment('(type whoami again. I know more)'),
+      ];
+    },
+  },
+
+  // Marks this browser as Rebecca's, so WHOAMI greets her ("iamrebecca forget" undoes it). It's kept
+  // in this browser only, so run it once on each browser she uses.
+  IAMREBECCA: {
+    description: 'tell the site who you are',
+    hidden: true,
+    run: ([arg]) => {
+      if (arg?.toLowerCase() === 'forget') {
+        setOwner(false);
+        return ['ok, this browser is a guest again'];
+      }
+      setOwner(true);
+      return ['hi rebecca! I\'ll remember you on this browser. try: whoami', '(to undo: iamrebecca forget)'];
+    },
   },
 
   WHOAREYOU: {

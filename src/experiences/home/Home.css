@@ -74,12 +74,12 @@
 
 .grid-row-probe { position: absolute; height: var(--row); visibility: hidden; }
 
-/* The frame: as wide as its column (at least 76 columns) by 27 rows. Inside, one row and four
-   columns of padding leave the text area, measured by useColumns in Home.jsx so the
-   text reflows to it (68 columns at the narrowest). */
+/* The frame: as wide as its column (at least 76 columns) by 27 rows, or taller when the link buttons
+   wrap onto another row. Inside, one row and four columns of padding leave the text area, measured
+   by useColumns in Home.jsx so the text reflows to it (68 columns at the narrowest). */
 .home-frame {
   width: 100%;
-  height: calc(27 * var(--row));
+  min-height: calc(27 * var(--row));
 }
 
 .home-tiles .home-frame .pbox-body {
@@ -89,7 +89,7 @@
 }
 
 /* Logo on top (its picture ends in a blank row of its own), the details, a blank row, the intro,
-   a blank row, the links; the colors on the last row */
+   the colors (pushed to the bottom with the links), a blank row, the links on the last rows */
 .home-logo { --w: 18; --h: 9; }
 .home-intro { margin-top: var(--row); color: var(--text); }
 .home-links { margin-top: var(--row); }
@@ -265,36 +265,69 @@
   width: round(nearest, var(--signoff-rows) * var(--row) * var(--aspect), 1ch);
 }
 
-/* The divider between the intro and everything below it: the infinity ribbon, 48 columns wide (or
-   the whole width if less), as tall as its shape needs in whole rows, centered between two lines
-   of sparkles that run out to the terminal's edges, cut off there */
+/* The dividers between sections: a piece of art (the infinity ribbon under the intro, Firefly's winged
+   crest above the blog posts), 48 columns wide (or the whole width if less), as tall as its shape
+   needs in whole rows, centered between two lines of sparkles that run out to the terminal's edges,
+   cut off there */
 .home-divider {
   display: flex;
   justify-content: center;
   align-items: center;
   gap: 3ch;
 }
-.home-infinity {
+.home-infinity,
+.home-crest {
   flex: none;
   width: 48ch;
   max-width: 100%;
   height: round(nearest, 48ch / var(--aspect), var(--row));
 }
-.home-infinity > canvas { object-fit: contain; }
+.home-infinity > canvas,
+.home-crest > canvas { object-fit: contain; }
+
+/* The newest post, one line between the intro and the infinity ribbon, centered */
+.home-latest { min-height: calc(2 * var(--row)); text-align: center; }
+
+/* The newest post as a banner: one link two rows tall (like the intro's buttons, so the grid stays
+   aligned), outlined in the accent color with a solid badge. The outline is a shadow so it takes no
+   space. Wraps onto more rows on narrow screens. */
+.latest-banner {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0 2ch;
+  max-width: 100%;
+  min-height: calc(2 * var(--row));
+  padding: 0 2ch;
+  box-shadow: inset 0 0 0 1px var(--accent);
+  background: color-mix(in srgb, var(--accent) 10%, var(--bg));
+  color: var(--text);
+  text-decoration: none;
+  transition: background 0.2s ease;
+}
+.latest-banner:hover,
+.latest-banner:focus-visible { background: color-mix(in srgb, var(--accent) 22%, var(--bg)); }
+
+.latest-badge {
+  padding: 0 1ch;
+  background: var(--accent);
+  color: var(--bg);
+  font-weight: bold;
+  text-transform: uppercase;
+  text-shadow: none;
+}
+.latest-badge.is-new { animation: latest-pulse 2s ease-in-out infinite; }
+@keyframes latest-pulse { 50% { opacity: 0.55; } }
+@media (prefers-reduced-motion: reduce) { .latest-badge.is-new { animation: none; } }
+
+.latest-title { font-size: 18px; font-weight: bold; color: var(--text-bright); }
+.latest-date { color: var(--muted); }
+.latest-arrow { color: var(--accent); }
+.latest-banner:hover .latest-arrow { color: var(--text-bright); }
 
 /* Each line takes the space left on its side and is cut off at the outer edge: the left one is
    pinned to the ribbon's side (flex-end), so its overflow is cut on the left */
-/* The winged crest at the very bottom: 84 columns wide, room for the light streaking off its wing
-   tips included (or the whole width if less), centered, as tall as its shape needs in whole rows */
-.home-crest-row { display: flex; justify-content: center; }
-.home-crest {
-  flex: none;
-  width: 84ch;
-  max-width: 100%;
-  height: round(nearest, 84ch / var(--aspect), var(--row));
-}
-.home-crest > canvas { object-fit: contain; }
-
 .home-sparkles {
   flex: 1;
   min-width: 0;
@@ -348,6 +381,10 @@
 }
 .home-see-all:hover,
 .home-see-all:focus-visible { background: var(--text-bright); }
+/* The same button as a link (the blog, resume and experience buttons) */
+a.home-see-all { display: inline-block; text-decoration: none; }
+/* Buttons side by side, wrapping onto more rows (a blank row between) when the box is narrow */
+.home-button-row { display: flex; flex-wrap: wrap; gap: var(--row) 2ch; }
 
 /* The teaching box's title, as big as "Featured Projects" beside it; two rows tall so the grid
    stays aligned */
