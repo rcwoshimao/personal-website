@@ -86,7 +86,15 @@
       "Bash(sed -i '' \"s/^const WHITE_AT = [0-9.]*;/const WHITE_AT = 1.9;/\" /Users/rebeccachen/Desktop/personal-website/src/experiences/home/art/winged-crest-blocks.js)",
       "Bash(python3 topng.py wing/crest.json wing/f19.png 19)",
       "Bash(git log *)",
-      "Bash(node -e \"const s=require\\('react-icons/si'\\);console.log\\(['SiPython','SiJavascript','SiReact','SiHtml5','SiCss3','SiCss','SiSwift','SiGit','SiGithub','SiLatex','SiJupyter','SiPandas','SiNumpy','SiNodedotjs','SiVite','SiPytorch','SiScikitlearn','SiFigma','SiClaude','SiAnthropic'].map\\(n=>n+':'+!!s[n]\\).join\\(' '\\)\\)\")"
+      "Bash(node -e \"const s=require\\('react-icons/si'\\);console.log\\(['SiPython','SiJavascript','SiReact','SiHtml5','SiCss3','SiCss','SiSwift','SiGit','SiGithub','SiLatex','SiJupyter','SiPandas','SiNumpy','SiNodedotjs','SiVite','SiPytorch','SiScikitlearn','SiFigma','SiClaude','SiAnthropic'].map\\(n=>n+':'+!!s[n]\\).join\\(' '\\)\\)\")",
+      "Bash(npx --no-install wrangler --version)",
+      "Bash(git fetch *)",
+      "Bash(git push *)",
+      "Bash(git branch *)",
+      "Bash(node -e \"for \\(const f of ['rcLogo','daughter','yiyi']\\) import\\('./src/experiences/home/art/'+f+'.js'\\).then\\(m=>console.log\\(f, m.LINES.length\\)\\)\")",
+      "Bash(npx --no-install playwright --version)",
+      "Bash(grep -n \"^      \\)}$\" src/components/shell/ShellInput.jsx)",
+      "Bash(curl -s -m 30 -o /private/tmp/claude-501/s/714184484851/scratchpad/steam.out -w \"HTTP %{http_code} type %{content_type} in %{time_total}s\\\\n\" https://jiayingchen.dev/api/steam)"
     ],
     "additionalDirectories": [
       "/Users/rebeccachen/Desktop/personal-website/src/components/ide/art",

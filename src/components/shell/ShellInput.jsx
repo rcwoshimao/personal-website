@@ -5,7 +5,7 @@ import PrintLines from '../PrintLines/PrintLines';
 import { runCommand, toResult } from './commands';
 import { pastCommands, remember } from './commandHistory';
 import { ShellContext } from './shellContext';
-import { scrollTerminalToBottom } from '../../services/terminalScroll';
+import { scrollTerminalToBottom, resumeFollowing } from '../../services/terminalScroll';
 import { prefersReducedMotion } from '../../services/motion';
 import { recordCommand } from '../../services/visitor';
 
@@ -56,8 +56,9 @@ const Question = ({ question, choices, picked, selected, status, onPick, rollOut
 
 // The live prompt at the bottom of a terminal. Typed text is shown inside the
 // prompt line; the real <input> is invisible and only captures keystrokes.
-// Touch devices get a static prompt (they will use tappable suggestions instead), but can still
-// tap a question's choices. `initial` is a command that types itself out on arrival, then runs.
+// On touch screens, tapping the prompt line opens the keyboard (a hint says so until then); the
+// prompt isn't focused on arrival there, so the keyboard doesn't cover the page uninvited.
+// `initial` is a command that types itself out on arrival, then runs.
 const ShellInput = ({ path, initial }) => {
   // Commands get the UI actions plus the folder they run in (e.g. `ls` lists this folder)
   const ui = useContext(ShellContext);
@@ -65,6 +66,7 @@ const ShellInput = ({ path, initial }) => {
   const [isTouch] = useState(() => window.matchMedia('(pointer: coarse)').matches);
   const [animate] = useState(() => !prefersReducedMotion());
   const [value, setValue] = useState('');
+  const [focused, setFocused] = useState(false);
   // How much of `initial` has typed itself so far; without animation it runs straight away
   const [autoTyped, setAutoTyped] = useState(initial && animate ? 0 : (initial ?? '').length);
   const autoTyping = !!initial && autoTyped < initial.length;
@@ -78,9 +80,9 @@ const ShellInput = ({ path, initial }) => {
   const [draft, setDraft] = useState('');
   const inputRef = useRef(null);
 
-  // Ready to type on arrival, without jumping the page down to the prompt
+  // Ready to type on arrival, without jumping the page down to the prompt (not on touch screens: see above)
   useEffect(() => {
-    inputRef.current?.focus({ preventScroll: true });
+    if (!isTouch) inputRef.current?.focus({ preventScroll: true });
   }, []);
 
   // Type `initial` a letter at a time, then run it as if Enter was pressed
@@ -107,7 +109,8 @@ const ShellInput = ({ path, initial }) => {
     const result = toResult(pending.answer(choice));
     setHistory([...history.slice(0, -1), { ...last, answer: { choice, result } }]);
     setSelected(0);
-    inputRef.current?.focus({ preventScroll: true });
+    resumeFollowing();
+    if (!isTouch) inputRef.current?.focus({ preventScroll: true });
   };
 
   // Answers print line by line; keep up with them, then run the result's `after` action once
@@ -157,6 +160,7 @@ const ShellInput = ({ path, initial }) => {
     if (pending) return handleAnswerKey(e);
     if (e.key === 'ArrowUp' || e.key === 'ArrowDown') return browseHistory(e);
     if (e.key !== 'Enter') return;
+    resumeFollowing();
     const command = value.trim();
     if (command) { remember(command); recordCommand(); }
     const result = command ? runCommand(command, shell) : null;
@@ -166,11 +170,13 @@ const ShellInput = ({ path, initial }) => {
   };
 
   // The live line: the command typing itself, an open question, or the prompt with what's typed so far
-  // (always empty on touch screens, which have no input)
+  // (on touch screens, a hint to tap it while it's empty and the keyboard is closed)
   const liveLine = autoTyping ? (
     <Prompt path={path}>{initial.slice(0, autoTyped)}</Prompt>
   ) : pending ? (
     <Question {...pending} selected={selected} onPick={answer} rollOut={animate} />
+  ) : isTouch && !focused && !value ? (
+    <Prompt path={path} cursor={false}><span className="term-comment shell-tap-hint">tap here to type a command (try: help)</span></Prompt>
   ) : (
     <Prompt path={path}>{value}</Prompt>
   );
@@ -199,27 +205,33 @@ const ShellInput = ({ path, initial }) => {
         </Fragment>
       ))}
 
-      {isTouch ? liveLine : (
-        <label className="shell-input">
-          {liveLine}
-          <input
-            ref={inputRef}
-            className="shell-field"
-            value={value}
-            onChange={(e) => {
-              if (pending || autoTyping) return;
-              setValue(e.target.value);
-              setBrowsing(null); // editing a recalled command makes it the new draft
-            }}
-            onKeyDown={handleKeyDown}
-            maxLength={MAX_INPUT}
-            autoComplete="off"
-            autoCapitalize="off"
-            spellCheck={false}
-            aria-label="terminal input"
-          />
-        </label>
-      )}
+      <label className="shell-input">
+        {liveLine}
+        <input
+          ref={inputRef}
+          className="shell-field"
+          value={value}
+          onChange={(e) => {
+            if (pending || autoTyping) return;
+            setValue(e.target.value);
+            setBrowsing(null); // editing a recalled command makes it the new draft
+          }}
+          onKeyDown={handleKeyDown}
+          onFocus={() => {
+            setFocused(true);
+            // Once the phone's keyboard has slid up, bring the prompt back into view above it
+            if (isTouch) setTimeout(() => inputRef.current?.scrollIntoView({ block: 'nearest' }), 300);
+          }}
+          onBlur={() => setFocused(false)}
+          maxLength={MAX_INPUT}
+          autoComplete="off"
+          autoCapitalize="off"
+          autoCorrect="off"
+          enterKeyHint="go"
+          spellCheck={false}
+          aria-label="terminal input"
+        />
+      </label>
     </>
   );
 };

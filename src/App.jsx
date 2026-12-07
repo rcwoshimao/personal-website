@@ -17,6 +17,7 @@ import Credits from './experiences/credits/Credits';
 import { NODES } from './data/site';
 import { FONT, fontVars } from './services/fonts';
 import { startVisit, recordTab } from './services/visitor';
+import { resumeFollowing } from './services/terminalScroll';
 import './App.css';
 
 // Starts noticing this visit for the WHOAMI command (all kept in the visitor's own browser)
@@ -44,6 +45,7 @@ const App = () => {
 
   const open = (id) => {
     recordTab(id);
+    resumeFollowing();
     if (!tabs.includes(id)) setTabs([...tabs, id]);
     setActive(id);
     if (NODES[id].children) setExpanded(new Set([...expanded, id]));
@@ -64,8 +66,10 @@ const App = () => {
     if (active === id) setActive(next[Math.max(0, i - 1)]);
   };
 
-  // Clicking anywhere in the terminal focuses the prompt, unless the user is selecting text
+  // Clicking anywhere in the terminal focuses the prompt, unless the user is selecting text. Not on
+  // touch screens, where that would pop up the keyboard at every tap: there, tapping the prompt does it
   const focusShell = (e) => {
+    if (window.matchMedia('(pointer: coarse)').matches) return;
     if (window.getSelection()?.toString()) return;
     e.currentTarget.querySelector('.shell-field')?.focus({ preventScroll: true });
   };
@@ -83,7 +87,7 @@ const App = () => {
         {drawerOpen && <div className="ide-backdrop" onClick={() => setDrawerOpen(false)} />}
 
         <section className="ide-editor">
-          <Tabs tabs={tabs} active={active} onSelect={setActive} onClose={close} onMenu={() => setDrawerOpen(true)} />
+          <Tabs tabs={tabs} active={active} onSelect={(id) => { resumeFollowing(); setActive(id); }} onClose={close} onMenu={() => setDrawerOpen(true)} />
 
           <div className="ide-terminal">
             <div className="ide-terminal-header">TERMINAL</div>
