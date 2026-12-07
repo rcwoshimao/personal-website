@@ -1,3 +1,12 @@
+/* The page itself never scrolls: everything lives in the fixed .ide, and only its panes scroll.
+   Without this, a phone can hand a swipe to the (empty) page instead of the terminal. */
+html,
+body {
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
 .ide {
   /* Colors and fonts come from theme.css */
   position: fixed;
@@ -348,6 +357,9 @@ a.credit-name:focus-visible { color: var(--text-bright); text-decoration: underl
   flex: 1;
   padding: 0 16px 16px;
   overflow-y: auto;
+  /* Swipes scroll the terminal only, never the page behind it (or the browser's pull-to-refresh) */
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
   color: var(--terminal-text);
   /* Dark halo around every character (boxes included), so the starfield behind doesn't break up the text */
   text-shadow: var(--text-halo);
@@ -382,6 +394,8 @@ a.credit-name:focus-visible { color: var(--text-bright); text-decoration: underl
   width: 100%;
   opacity: 0;
   caret-color: transparent;
+  /* Phones zoom the page in on a text field smaller than 16px; it's invisible, so its size doesn't show */
+  font-size: 16px;
 }
 
 /* VS Code command marks, sitting in the terminal's left padding */

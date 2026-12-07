@@ -55,6 +55,11 @@ const BOOT_LINES = [
 
 const PROGRESS_DOTS = 5;
 
+// How much faster than the shared defaults home prints the first time it plays (typing, boot lines,
+// and every section's lines); raise it to speed the whole sequence up, 1 for the original pace
+const SPEED = 3;
+const fast = (ms) => ms / SPEED;
+
 // Everything on home sits on the terminal's character grid: widths in ch (one character),
 // heights in rows (one line), so text and pictures line up like real terminal output.
 // The intro frame stretches to fill the screen; its text area is measured (useColumns) and is
@@ -313,7 +318,7 @@ const STEPS = [
 const Home = () => {
   const skip = usePlayOnce('home');
   const { open } = useContext(ShellContext);
-  const command = useTyping(COMMAND, { skip, delay: 130 });
+  const command = useTyping(COMMAND, { skip, delay: fast(130), speed: fast(12) });
   const [lines, setLines] = useState(skip ? BOOT_LINES.length : 0);
   const [progress, setProgress] = useState(skip ? PROGRESS_DOTS : 0);
   const { reached, finish, markDone, stage, printed } = useSteps(STEPS, skip);
@@ -331,14 +336,14 @@ const Home = () => {
     if (skip || command.typing) return undefined;
 
     const timers = [];
-    let t = 120;
+    let t = fast(120);
     for (let i = 1; i <= BOOT_LINES.length; i++) {
-      t += 110;
+      t += fast(110);
       timers.push(setTimeout(() => setLines(i), t));
       // Progress line: print dots one by one at an uneven pace before moving on
       if (BOOT_LINES[i - 1].progress) {
         for (let p = 1; p <= PROGRESS_DOTS; p++) {
-          t += 30 + Math.random() * 60;
+          t += fast(30 + Math.random() * 60);
           timers.push(setTimeout(() => setProgress(p), t));
         }
       }
@@ -347,6 +352,13 @@ const Home = () => {
   }, [skip, command.typing]);
 
   const done = lines === BOOT_LINES.length;
+
+  // The cat video's step moves on as soon as its space is on screen, not once the video has
+  // downloaded, so a slow connection doesn't hold up the blog posts and the prompt after it
+  const videoReached = reached('video');
+  useEffect(() => {
+    if (videoReached) markDone('video');
+  }, [videoReached]);
 
   // The first time home plays, follow the output down like a real terminal, ending at the live prompt.
   // While the intro prints, only scroll as far as the frame (the pictures beside it already have their
@@ -413,10 +425,10 @@ const Home = () => {
                 <SymbolBox className="tile home-frame" accent={BOX_ACCENTS[0]} title="whoami">
                   <div ref={frameRef} className="home-measure" aria-hidden="true"><span className="grid-probe">0000000000</span></div>
                   <div className="grid-pic home-logo" style={{ marginLeft: centerOffset(LOGO_COLS, cols) }}>
-                    <BrailleArt art={rcLogo} colors={rcColors} label="RC logo" squash={0.83} animate={!skip} onProgress={finish('logo')} />
+                    <BrailleArt interval={fast(8)} art={rcLogo} colors={rcColors} label="RC logo" squash={0.83} animate={!skip} onProgress={finish('logo')} />
                   </div>
-                  {reached('info') && <PrintLines className="home-info" lines={infoLines(cols)} animate={!skip} onProgress={finish('info')} />}
-                  {reached('intro') && <PrintLines className="home-intro" lines={introLines(cols)} animate={!skip} onProgress={finish('intro')} />}
+                  {reached('info') && <PrintLines className="home-info" interval={fast(60)} lines={infoLines(cols)} animate={!skip} onProgress={finish('info')} />}
+                  {reached('intro') && <PrintLines className="home-intro" interval={fast(60)} lines={introLines(cols)} animate={!skip} onProgress={finish('intro')} />}
                   {reached('daughter') && (
                     <div className="ide-line home-palette" aria-hidden="true">
                       <span className="tile-palette" style={{ marginLeft: centerOffset(PALETTE_COLS, cols) }}>
@@ -424,7 +436,7 @@ const Home = () => {
                       </span>
                     </div>
                   )}
-                  {reached('art') && <PrintLines className="home-links" lines={linkLines()} animate={!skip} onProgress={finish('art')} />}
+                  {reached('art') && <PrintLines className="home-links" interval={fast(60)} lines={linkLines()} animate={!skip} onProgress={finish('art')} />}
                 </SymbolBox>
 
                 {/* One credit for the animated art, right under the frame, and a link to every credit (credits.txt) */}
@@ -442,7 +454,7 @@ const Home = () => {
                   the cats sit side by side under the frame, without the art) */}
               <div className="home-side home-left">
                 <SidePic aspect={DAUGHTER_ASPECT} caption="my daughter" show={reached('daughter')} showCaption={reached('yiyi')}>
-                  <BrailleArt art={daughter} colors={daughterColors} label="my cat" squash={0.83} backdrop="#000" dot={0.48} animate={!skip} onProgress={finish('daughter')} />
+                  <BrailleArt interval={fast(8)} art={daughter} colors={daughterColors} label="my cat" squash={0.83} backdrop="#000" dot={0.48} animate={!skip} onProgress={finish('daughter')} />
                 </SidePic>
                 {showArt && <ArtPic piece={galaxy} show={reached('art')} />}
                 {showArt && <ArtPic piece={mandelbrot} show={reached('art')} />}
@@ -451,7 +463,7 @@ const Home = () => {
               {/* Right of the frame: yiyi, then the hilbert curve and the earth */}
               <div className="home-side home-right">
                 <SidePic aspect={YIYI_ASPECT} caption={<>17 years...Not a fan of me. Loved anyways.</>} show={reached('yiyi')} showCaption={reached('art')}>
-                  <BrailleArt art={yiyi} colors={yiyiColors} label="Yiyi, my old cat" squash={0.83} backdrop="#000" dot={0.48} animate={!skip} onProgress={finish('yiyi')} />
+                  <BrailleArt interval={fast(8)} art={yiyi} colors={yiyiColors} label="Yiyi, my old cat" squash={0.83} backdrop="#000" dot={0.48} animate={!skip} onProgress={finish('yiyi')} />
                 </SidePic>
                 {showArt && <ArtPic piece={hilbert} show={reached('art')} backdrop={false} />}
                 {showArt && <ArtPic piece={earth} show={reached('art')} />}
@@ -498,13 +510,13 @@ const Home = () => {
                     <span className="term-comment home-cd-hint"># or type: cd projects</span>
                   </div>
                 )}
-                <PrintLines lines={FEATURED_LINES} interval={120} animate={!skip} onProgress={finish('featured')}
+                <PrintLines lines={FEATURED_LINES} interval={fast(120)} animate={!skip} onProgress={finish('featured')}
                   className="card-grid" lineClassName="" />
                 {/* A cat at the computer (a looping video) under the projects */}
                 {reached('video') && (
                   <figure className="tile-cat home-featured-cat">
                     <div className="grid-pic home-pic" style={{ '--aspect': CAT_COMPUTER_ASPECT }}>
-                      <LoopVideo src={catComputer} label="A cat at the computer" onReady={() => markDone('video')} />
+                      <LoopVideo src={catComputer} label="A cat at the computer" />
                     </div>
                   </figure>
                 )}
@@ -513,7 +525,7 @@ const Home = () => {
                 {reached('teaching') && (
                   <SymbolBox className="tile" accent={BOX_ACCENTS[1]}
                     title={<h2 className="pbox-title home-box-title">Teaching Experience</h2>}>
-                    <PrintLines className="home-teaching" lines={teachingLines()} interval={40} animate={!skip} onProgress={finish('teaching')} />
+                    <PrintLines className="home-teaching" lines={teachingLines()} interval={fast(40)} animate={!skip} onProgress={finish('teaching')} />
                   </SymbolBox>
                 )}
                 {reached('github') && (
@@ -535,7 +547,7 @@ const Home = () => {
                 {reached('stack') && (
                   <div className="home-stack-row">
                     <SymbolBox className="tile" accent={BOX_ACCENTS[4]} footer="tools i reach for" title="tech stack">
-                      <PrintLines lines={STACK_LINES} interval={150} animate={!skip} onProgress={finish('stack')}
+                      <PrintLines lines={STACK_LINES} interval={fast(150)} animate={!skip} onProgress={finish('stack')}
                         className="stack-grid" lineClassName="" />
                     </SymbolBox>
                     {showArt && (
@@ -563,7 +575,7 @@ const Home = () => {
             <SymbolBox className="tile tile-wide" accent={BOX_ACCENTS[3]} footer="two grains of salt"
               title={<h2 className="pbox-title home-box-title">Recent Posts On My Blog</h2>}>
               {blog.data || blog.failed ? (
-                <PrintLines lines={postLines(blog.data ?? undefined)} interval={60} animate={!skip} onProgress={finish('blog')} />
+                <PrintLines lines={postLines(blog.data ?? undefined)} interval={fast(60)} animate={!skip} onProgress={finish('blog')} />
               ) : (
                 <div className="ide-line"><span className="boot-status">[..]</span> fetching recent posts</div>
               )}
