@@ -204,8 +204,8 @@ const ShellInput = ({ path, initial }) => {
       {/* Until the first command, a hint right above the prompt, so nobody misses that it's a real shell */}
       {!history.length && !autoTyping && (
         <div className="ide-line shell-hint">
-          <span className="shell-hint-label">✦ this is a real terminal! type a command, or click one:</span>{' '}
-          <Cmd>help</Cmd> <Cmd>ls</Cmd> <Cmd>whoami</Cmd> <Cmd>miao</Cmd>
+          <span className="shell-hint-label">✦ this is a real terminal! type a command, or click:</span>{' '}
+          <Cmd>help</Cmd> 
         </div>
       )}
       {history.map(({ input, result, answer: answered }, i) => (

@@ -1,6 +1,6 @@
 // "RC" logo (braille), converted from redesign-references/rc-logo2.tsx.
 // Each line is a list of runs: a plain string is blank space, [text, colorIndex] is colored text.
-// Colors are the --logo-0 … --logo-15 tokens in theme.css
+// Colors are the --logo-0 … --logo-15 tokens (defined in styles/colors.js)
 export const COLORS = Array.from({ length: 16 }, (_, i) => `var(--logo-${i})`);
 
 export const LINES = [

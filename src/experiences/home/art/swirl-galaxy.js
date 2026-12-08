@@ -7,20 +7,10 @@
    The default export is the galaxy; `mirrored` is the same galaxy flipped left to right, so its
    arms wind and turn the other way. */
 import { palette, rng, KEYS, TAU } from './magic/kit.js';
+import { PEACH, GOLD, LEMON, SEA_GREEN, MINT, BRIGHT_CYAN, SKY, SLATE, LILAC, HOT_PINK } from '../../../styles/colors';
 
-// Core to rim, all from theme.css (the pieces need hex values, so they're copied here)
-const COLORS = [
-  '#FFCC99', // --logo-13, peach
-  '#FFCC66', // --logo-12, gold
-  '#FFFF66', // --logo-15, yellow
-  '#66FFCC', // --logo-5, sea green
-  '#aeffeb', // --terminal-text, mint
-  '#33FFFF', // --logo-2, cyan
-  '#66CCFF', // --logo-4, sky
-  '#9999CC', // --logo-6, slate violet
-  '#e4b0ff', // --prompt, lilac
-  '#FF66CC', // --logo-10, pink
-];
+// Core to rim, from the site's colors (styles/colors.js)
+const COLORS = [PEACH, GOLD, LEMON, SEA_GREEN, MINT, BRIGHT_CYAN, SKY, SLATE, LILAC, HOT_PINK];
 const colorFor = (rad) => KEYS[Math.min(COLORS.length - 1, Math.floor(Math.pow(rad, 0.85) * COLORS.length))];
 
 // Characters by how far out a star sits: heavy at the core, light at the rim

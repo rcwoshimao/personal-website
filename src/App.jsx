@@ -16,6 +16,7 @@ import { Courses, Resources } from './experiences/misc/Lists';
 import Credits from './experiences/credits/Credits';
 import { NODES } from './data/site';
 import { FONT, fontVars } from './services/fonts';
+import { colorVars } from './styles/colors';
 import { startVisit, recordTab } from './services/visitor';
 import { resumeFollowing } from './services/terminalScroll';
 import './App.css';
@@ -86,7 +87,7 @@ const App = () => {
   const Page = PAGES[active];
 
   return (
-    <div className="ide" style={{ '--sidebar-width': `${sidebarWidth}px`, ...fontVars(FONT) }}>
+    <div className="ide" style={{ '--sidebar-width': `${sidebarWidth}px`, ...colorVars(), ...fontVars(FONT) }}>
       <Starfield />
       <TitleBar />
 

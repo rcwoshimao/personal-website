@@ -8,22 +8,23 @@
    itself, one side passes over the other. At the crossing a four-pointed star glows, its rays
    pulsing, with faint streaks of light radiating around it and sparkles drifting along the band.
    The shade blocks are drawn as see-through color, so the edges melt into the page. All colors come
-   from theme.css. */
+   from styles/colors.js. */
 import { palette, rng, KEYS, TAU, clamp } from './magic/kit.js';
+import { WHITE, CYAN, LIGHT_PINK, HOT_PINK, LEMON, GOLD, BLUE, ROSE, SLATE, LAVENDER, MUTED } from '../../../styles/colors';
 
 // Saturated colors, with darker ones for the band's edges; white only at the star's heart
 const COLORS = [
-  '#ffffff', // --text-bright (the star's core only)
-  '#00FFFF', // --logo-1, cyan
-  '#FFCCFF', // --logo-14, light pink
-  '#FF66CC', // --logo-10, pink
-  '#FFFF66', // --logo-15, yellow
-  '#FFCC66', // --logo-12, gold
-  '#3794ff', // --ok, blue (edges)
-  '#cb84a7', // --path, rose (edges)
-  '#9999CC', // --logo-6, slate violet (edges, streaks)
-  '#CCCCFF', // --logo-8, lavender
-  '#9db8d9', // --muted, dusty blue
+  WHITE, // the star's core only
+  CYAN,
+  LIGHT_PINK,
+  HOT_PINK,
+  LEMON,
+  GOLD,
+  BLUE, // edges
+  ROSE, // edges
+  SLATE, // edges, streaks
+  LAVENDER,
+  MUTED,
 ];
 const C = Object.fromEntries(
   ['white', 'cyan', 'lightPink', 'pink', 'yellow', 'gold', 'blue', 'rose', 'slate', 'lavender', 'dusty'].map((name, i) => [name, KEYS[i]]),
