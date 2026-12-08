@@ -5,15 +5,19 @@ body {
   height: 100%;
   overflow: hidden;
   overscroll-behavior: none;
+  /* The site's own dark (--sidebar), so if a phone ever shows past the site's edge, it isn't white */
+  background: #091012;
 }
 
 .ide {
   /* Colors and fonts come from theme.css */
   position: fixed;
-  inset: 0;
+  /* Sized to the part of the screen that's visible, so a phone's keyboard pushes the site up instead
+     of covering it (--app-top / --app-height come from services/viewport.js) */
+  inset: var(--app-top, 0px) 0 auto 0;
   display: flex;
   flex-direction: column;
-  height: 100dvh;
+  height: var(--app-height, 100dvh);
   background: var(--bg);
   color: var(--text);
   font-family: var(--font-mono);
@@ -28,6 +32,34 @@ body {
 
 /* A muted shell comment, e.g. # filter: on projects */
 .term-comment { color: var(--muted); }
+
+/* A command name in text (Cmd), e.g. "type help": a bright lemon chip with dark text, so it stands
+   out from everything else in the terminal; clicking runs it */
+.term-cmd {
+  display: inline;
+  padding: 0 0.6ch;
+  border-radius: 3px;
+  background: var(--lemon);
+  color: #000;
+  font-weight: 700;
+  text-shadow: none;
+  -webkit-text-stroke: 0;
+  cursor: pointer;
+  white-space: nowrap;
+  box-decoration-break: clone;
+  transition: background 0.15s ease, box-shadow 0.15s ease;
+}
+
+.term-cmd:hover,
+.term-cmd:focus-visible {
+  background: var(--text-bright);
+  box-shadow: 0 0 0 2px var(--lemon);
+  outline: none;
+}
+
+/* The hint above a fresh prompt: "this is a real terminal! ... help ls whoami" */
+.shell-hint { color: var(--lemon); }
+.shell-hint .term-cmd { margin-right: 0.5ch; }
 
 /* Accent text link, e.g. the links on home */
 .term-link {
@@ -276,6 +308,19 @@ a.credit-name:focus-visible { color: var(--text-bright); text-decoration: underl
 .tree-children > .tree-node.path-pass::after {
   border-color: var(--path-accent, var(--accent));
   z-index: 1;
+}
+
+/* The section of home just jumped to: its border lights up for a moment */
+@keyframes jumped {
+  0%, 60% { outline-color: var(--lemon); }
+  100% { outline-color: transparent; }
+}
+
+.is-jumped {
+  outline: 2px solid transparent;
+  outline-offset: 4px;
+  border-radius: 4px;
+  animation: jumped 1.6s ease-out;
 }
 
 .ide-menu-btn,
@@ -564,3 +609,7 @@ a.credit-name:focus-visible { color: var(--text-bright); text-decoration: underl
 
 /* Buttons are plain text already (see reset.css); this only stops them centering their label */
 .ls-file { text-align: left; }
+
+@media (prefers-reduced-motion: reduce) {
+  .is-jumped { animation: none; }
+}

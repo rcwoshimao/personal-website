@@ -94,7 +94,15 @@
       "Bash(node -e \"for \\(const f of ['rcLogo','daughter','yiyi']\\) import\\('./src/experiences/home/art/'+f+'.js'\\).then\\(m=>console.log\\(f, m.LINES.length\\)\\)\")",
       "Bash(npx --no-install playwright --version)",
       "Bash(grep -n \"^      \\)}$\" src/components/shell/ShellInput.jsx)",
-      "Bash(curl -s -m 30 -o /private/tmp/claude-501/s/714184484851/scratchpad/steam.out -w \"HTTP %{http_code} type %{content_type} in %{time_total}s\\\\n\" https://jiayingchen.dev/api/steam)"
+      "Bash(curl -s -m 30 -o /private/tmp/claude-501/s/714184484851/scratchpad/steam.out -w \"HTTP %{http_code} type %{content_type} in %{time_total}s\\\\n\" https://jiayingchen.dev/api/steam)",
+      "Bash(gh pr *)",
+      "Bash(curl -s -m 30 -o /dev/null -w \"steam: HTTP %{http_code}\\\\n\" https://jiayingchen.dev/api/steam)",
+      "Bash(curl -s -m 20 https://jiayingchen.dev/)",
+      "Bash(xargs -I{} curl -s -m 20 https://jiayingchen.dev/{})",
+      "Bash(grep -v -E '\\\\.\\(png|jpg|gif|jpeg|webp|svg|ico|mp4|pdf\\)$')",
+      "Bash(node -e \"const s=require\\('react-icons/vsc'\\);console.log\\(['VscSymbolClass','VscListTree','VscSymbolNamespace','VscArrowRight'].map\\(n=>n+':'+!!s[n]\\).join\\(' '\\)\\)\")",
+      "Bash(sed -i '' \"s/\\(node.label.endsWith\\('.sh'\\) \\\\&\\\\& VscTerminal\\) ??/\\(node.label.endsWith\\('.sh'\\) ? VscTerminal : null\\) ??/\" src/components/Explorer/Explorer.jsx)",
+      "Bash(node -e \"console.log\\(!!require\\('react-icons/vsc'\\).VscTerminal\\)\")"
     ],
     "additionalDirectories": [
       "/Users/rebeccachen/Desktop/personal-website/src/components/ide/art",
