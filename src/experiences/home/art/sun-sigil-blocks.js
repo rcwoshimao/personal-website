@@ -9,14 +9,15 @@
    grid to leave them room.
    The shade blocks are drawn as see-through color, so the outline melts into the page; yellow is
    only ever drawn solid, since faint yellow over the page's teal turns olive. All colors come from
-   theme.css. */
+   styles/colors.js. */
 import { palette, rng, KEYS, TAU, clamp } from './magic/kit.js';
+import { LEMON, GOLD as GOLD_HEX, SALMON as SALMON_HEX, MUTED } from '../../../styles/colors';
 
 const COLORS = [
-  '#FFFF66', // --logo-15, yellow (the light)
-  '#FFCC66', // --logo-12, gold (the body)
-  '#FF9999', // --logo-11, salmon (toward the rim)
-  '#9db8d9', // --muted, blue-grey (the outline)
+  LEMON, // the light
+  GOLD_HEX, // the body
+  SALMON_HEX, // toward the rim
+  MUTED, // the outline
 ];
 const [YELLOW, GOLD, SALMON, BLUE_GREY] = COLORS.map((_, i) => KEYS[i]);
 

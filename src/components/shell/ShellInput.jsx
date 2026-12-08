@@ -5,7 +5,8 @@ import PrintLines from '../PrintLines/PrintLines';
 import { runCommand, toResult } from './commands';
 import { pastCommands, remember } from './commandHistory';
 import { ShellContext } from './shellContext';
-import { scrollTerminalToBottom, resumeFollowing } from '../../services/terminalScroll';
+import Cmd, { RUN_EVENT } from './Cmd';
+import { scrollTerminalToBottom, scrollTerminalToShow, resumeFollowing } from '../../services/terminalScroll';
 import { prefersReducedMotion } from '../../services/motion';
 import { recordCommand } from '../../services/visitor';
 
@@ -155,19 +156,36 @@ const ShellInput = ({ path, initial }) => {
     }
   };
 
+  // Runs a line of input, as Enter does
+  const submit = (input) => {
+    resumeFollowing();
+    const command = input.trim();
+    if (command) { remember(command); recordCommand(); }
+    const result = command ? runCommand(command, shell) : null;
+    setHistory(result?.clear ? [] : keepRecent([...history, { input, result }]));
+    setValue('');
+    setBrowsing(null);
+  };
+
   const handleKeyDown = (e) => {
     if (autoTyping) return e.preventDefault(); // the prompt is busy typing itself
     if (pending) return handleAnswerKey(e);
     if (e.key === 'ArrowUp' || e.key === 'ArrowDown') return browseHistory(e);
-    if (e.key !== 'Enter') return;
-    resumeFollowing();
-    const command = value.trim();
-    if (command) { remember(command); recordCommand(); }
-    const result = command ? runCommand(command, shell) : null;
-    setHistory(result?.clear ? [] : keepRecent([...history, { input: value, result }]));
-    setValue('');
-    setBrowsing(null);
+    if (e.key === 'Enter') submit(value);
   };
+
+  // A clicked command chip (Cmd) runs here, unless the prompt is busy typing itself or waiting for an answer
+  const submitRef = useRef(submit);
+  submitRef.current = autoTyping || pending ? null : submit;
+  useEffect(() => {
+    const run = (e) => {
+      if (!submitRef.current) return;
+      submitRef.current(e.detail);
+      if (!isTouch) inputRef.current?.focus({ preventScroll: true });
+    };
+    window.addEventListener(RUN_EVENT, run);
+    return () => window.removeEventListener(RUN_EVENT, run);
+  }, []);
 
   // The live line: the command typing itself, an open question, or the prompt with what's typed so far
   // (on touch screens, a hint to tap it while it's empty and the keyboard is closed)
@@ -176,13 +194,20 @@ const ShellInput = ({ path, initial }) => {
   ) : pending ? (
     <Question {...pending} selected={selected} onPick={answer} rollOut={animate} />
   ) : isTouch && !focused && !value ? (
-    <Prompt path={path} cursor={false}><span className="term-comment shell-tap-hint">tap here to type a command (try: help)</span></Prompt>
+    <Prompt path={path} cursor={false}><span className="term-comment shell-tap-hint">tap here to type a command</span></Prompt>
   ) : (
     <Prompt path={path}>{value}</Prompt>
   );
 
   return (
     <>
+      {/* Until the first command, a hint right above the prompt, so nobody misses that it's a real shell */}
+      {!history.length && !autoTyping && (
+        <div className="ide-line shell-hint">
+          <span className="shell-hint-label">✦ this is a real terminal! type a command, or click:</span>{' '}
+          <Cmd>help</Cmd> 
+        </div>
+      )}
       {history.map(({ input, result, answer: answered }, i) => (
         <Fragment key={i}>
           <Prompt path={path} cursor={false} status={result && (result.error ? 'error' : 'ok')}>
@@ -220,7 +245,8 @@ const ShellInput = ({ path, initial }) => {
           onFocus={() => {
             setFocused(true);
             // Once the phone's keyboard has slid up, bring the prompt back into view above it
-            if (isTouch) setTimeout(() => inputRef.current?.scrollIntoView({ block: 'nearest' }), 300);
+            // (only the terminal scrolls: scrolling the page is what leaves a gap above the keyboard)
+            if (isTouch) setTimeout(() => scrollTerminalToShow(inputRef.current), 300);
           }}
           onBlur={() => setFocused(false)}
           maxLength={MAX_INPUT}

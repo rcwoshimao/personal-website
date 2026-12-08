@@ -8,6 +8,9 @@
 // that browser as hers. Anyone who reads the site's code could do the same, which is fine, since
 // all it changes is what WHOAMI says.
 
+import { createElement, Fragment } from 'react';
+import Cmd from '../components/shell/Cmd';
+
 const VISITS_KEY = 'visits';
 const OWNER_KEY = 'owner';
 const COUNTED_KEY = 'visit-counted'; // in sessionStorage, so a visit is counted once per tab
@@ -106,7 +109,7 @@ const FACTS = [
     const visits = visitCount();
     if (owner) return [`you've opened this site ${plural(visits, 'time')} on this browser.`, 'yes, I counted. no, I won\'t tell anyone'];
     if (visits > 1) return [`this is your ${ordinal(visits)} visit.`, visits > 4 ? 'at this point you should just bookmark me' : 'we should stop meeting like this'];
-    return ['first time here? welcome!', 'make yourself at home. type help to look around'];
+    return ['first time here? welcome!', createElement(Fragment, null, 'make yourself at home. type ', createElement(Cmd, null, 'help'), ' to look around')];
   },
 
   // Their device and browser

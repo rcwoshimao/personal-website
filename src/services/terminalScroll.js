@@ -42,3 +42,30 @@ export const scrollTerminalToReveal = (el) => {
   if (overflow <= 0) return;
   terminal.scrollBy({ top: overflow, behavior: smooth() ? 'smooth' : 'auto' });
 };
+
+// Stops following the output, as if the reader had scrolled themselves (e.g. they jumped to a section)
+export const stopFollowing = () => { readerScrolled = true; };
+
+// Scrolls the terminal that contains `el` so el's top sits near the terminal's top edge, and stops
+// following the output so the page doesn't pull the reader back down. For jumping to a section.
+export const scrollTerminalTo = (el) => {
+  const terminal = el?.closest('.ide-terminal-body');
+  if (!terminal) return;
+  watch(terminal);
+  stopFollowing();
+  const top = el.getBoundingClientRect().top - terminal.getBoundingClientRect().top + terminal.scrollTop - 8;
+  terminal.scrollTo({ top: Math.max(0, top), behavior: smooth() ? 'smooth' : 'auto' });
+};
+
+// Scrolls only the terminal (never the page) the least amount that brings `el` fully into view,
+// whether or not the reader has scrolled. For the prompt once a phone's keyboard opens: scrolling the
+// page itself instead is what leaves a gap between the site and the keyboard on iPhones.
+export const scrollTerminalToShow = (el) => {
+  const terminal = el?.closest('.ide-terminal-body');
+  if (!terminal) return;
+  const box = terminal.getBoundingClientRect();
+  const rect = el.getBoundingClientRect();
+  const padding = parseFloat(getComputedStyle(terminal).paddingBottom) || 0;
+  if (rect.bottom + padding > box.bottom) terminal.scrollTop += rect.bottom + padding - box.bottom;
+  else if (rect.top < box.top) terminal.scrollTop -= box.top - rect.top;
+};

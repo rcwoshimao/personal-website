@@ -6,6 +6,7 @@ import { useState } from 'react';
 //   reached(name)   whether a step has started (so whatever it shows is on screen)
 //   finish(name)    a PrintLines-style onProgress handler: moves on once the step completes
 //   markDone(name)  moves on right away, for steps that don't print lines (e.g. a video loading)
+//   finishAll()     shows every step at once (what's mid-print finishes printing on its own)
 //   stage, printed  the current step's index, and a count that goes up with every printed line:
 //                   effect dependencies for a page that scrolls as it prints
 export const useSteps = (steps, skip) => {
@@ -24,5 +25,7 @@ export const useSteps = (steps, skip) => {
     if (complete) markDone(name);
   };
 
-  return { reached, finish, markDone, stage, printed };
+  const finishAll = () => setStage(steps.length - 1);
+
+  return { reached, finish, markDone, finishAll, stage, printed };
 };

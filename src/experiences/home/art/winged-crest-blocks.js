@@ -16,19 +16,20 @@
    The wings glow: their insides breathe slowly between more and less see-through, in a ripple that
    runs out from the center, the veins brighten with it, and a faint glow spreads into the cells
    around them. Every few seconds a glint of light slides across the metal. Everything moves slowly,
-   so it stays calm to look at. All colors come from theme.css. */
+   so it stays calm to look at. All colors come from styles/colors.js. */
 import { palette, KEYS, TAU } from './magic/kit.js';
+import { WHITE, LAVENDER, MUTED, SLATE, GOLD, PEACH, TEAL, SEA_GREEN, MINT } from '../../../styles/colors';
 
 const COLORS = {
-  white: '#ffffff',    // --text-bright, the brightest highlights on the metal
-  lavender: '#CCCCFF', // --logo-8, lit metal
-  dusty: '#9db8d9',    // --muted, metal
-  slate: '#9999CC',    // --logo-6, metal in shadow
-  gold: '#FFCC66',     // --logo-12
-  peach: '#FFCC99',    // --logo-13, gold in the light
-  teal: '#66CCCC',     // --logo-3, the wings
-  mint: '#66FFCC',     // --logo-5, the wings' veins and edges
-  aqua: '#aeffeb',     // --terminal-text, the wings at their brightest
+  white: WHITE,       // the brightest highlights on the metal
+  lavender: LAVENDER, // lit metal
+  dusty: MUTED,       // metal
+  slate: SLATE,       // metal in shadow
+  gold: GOLD,
+  peach: PEACH,       // gold in the light
+  teal: TEAL,         // the wings
+  mint: SEA_GREEN,    // the wings' veins and edges
+  aqua: MINT,         // the wings at their brightest
 };
 const K = Object.fromEntries(Object.keys(COLORS).map((name, i) => [name, KEYS[i]]));
 

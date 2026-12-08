@@ -13,8 +13,17 @@ import digitalYearbook_thumbnail from "../assets/projectThumbnails/digital_yearb
 import groundControl_thumbnail from "../assets/projectThumbnails/groundControl_thumbnail.webp";
 import toyHarness_thumbnail from "../assets/projectThumbnails/toyHarness_thumbnail.webp";
 import systemDesign_thumbnail from "../assets/projectThumbnails/systemDesign_thumbnail.webp";
+import sophiesWorld_thumbnail from "../assets/projectThumbnails/sophiesWorld_thumbnail.png"; 
 
 export const projectsData = [
+  {
+    image:sophiesWorld_thumbnail,
+    name: "Sophie's World Notes",
+    shortDescription: "Notes on the book Sophie's World",
+    link:"https://rc-woshimao.notion.site/4301b338692f802896c3ee5123538c5b?pvs=74", 
+    keywords: ["Notes"],
+    time: "WI 2026"
+  },
   {
     image: systemDesign_thumbnail,
     name: "System design notes",

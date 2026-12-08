@@ -5,20 +5,21 @@
    strands spread and pinch as if the band were turning over, and bright pulses run along each
    strand. Each strand is drawn with characters that follow its direction (- / | \), striped in its
    own color: cyan, pink and white on the left loop, white and yellow on the right. Dust drifts along
-   just outside the band, and the star's rays pulse. All colors come from theme.css. */
+   just outside the band, and the star's rays pulse. All colors come from styles/colors.js. */
 import { palette, rng, KEYS, TAU } from './magic/kit.js';
+import { WHITE, BRIGHT_CYAN, MINT, HOT_PINK, LIGHT_PINK, LILAC, LEMON, GOLD, SLATE, MUTED } from '../../../styles/colors';
 
 const COLORS = [
-  '#ffffff', // --text-bright
-  '#33FFFF', // --logo-2, cyan
-  '#aeffeb', // --terminal-text, mint
-  '#FF66CC', // --logo-10, pink
-  '#FFCCFF', // --logo-14, light pink
-  '#e4b0ff', // --prompt, lilac
-  '#FFFF66', // --logo-15, yellow
-  '#FFCC66', // --logo-12, gold
-  '#9999CC', // --logo-6, slate violet (dim strands and dust)
-  '#9db8d9', // --muted, dusty blue
+  WHITE,
+  BRIGHT_CYAN,
+  MINT,
+  HOT_PINK,
+  LIGHT_PINK,
+  LILAC,
+  LEMON,
+  GOLD,
+  SLATE, // dim strands and dust
+  MUTED,
 ];
 const C = Object.fromEntries(
   ['white', 'cyan', 'mint', 'pink', 'lightPink', 'lilac', 'yellow', 'gold', 'slate', 'dusty']

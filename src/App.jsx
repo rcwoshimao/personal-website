@@ -16,6 +16,7 @@ import { Courses, Resources } from './experiences/misc/Lists';
 import Credits from './experiences/credits/Credits';
 import { NODES } from './data/site';
 import { FONT, fontVars } from './services/fonts';
+import { colorVars } from './styles/colors';
 import { startVisit, recordTab } from './services/visitor';
 import { resumeFollowing } from './services/terminalScroll';
 import './App.css';
@@ -39,9 +40,11 @@ const AUTO_COMMANDS = { blog: 'blog' };
 const App = () => {
   const [tabs, setTabs] = useState(['home']);
   const [active, setActive] = useState('home');
-  const [expanded, setExpanded] = useState(new Set(['root']));
+  // Home starts expanded, so its sections are there to jump to
+  const [expanded, setExpanded] = useState(new Set(['root', 'home']));
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [sidebarWidth, setSidebarWidth] = useState(SIDEBAR_DEFAULT);
+  const [jump, setJump] = useState(null);
 
   const open = (id) => {
     recordTab(id);
@@ -49,6 +52,13 @@ const App = () => {
     if (!tabs.includes(id)) setTabs([...tabs, id]);
     setActive(id);
     if (NODES[id].children) setExpanded(new Set([...expanded, id]));
+    setDrawerOpen(false);
+  };
+
+  // A section of home picked in the explorer's outline: show home, and home scrolls to it
+  const jumpTo = (id) => {
+    if (active !== 'home') open('home');
+    setJump({ id, at: Date.now() });
     setDrawerOpen(false);
   };
 
@@ -77,12 +87,12 @@ const App = () => {
   const Page = PAGES[active];
 
   return (
-    <div className="ide" style={{ '--sidebar-width': `${sidebarWidth}px`, ...fontVars(FONT) }}>
+    <div className="ide" style={{ '--sidebar-width': `${sidebarWidth}px`, ...colorVars(), ...fontVars(FONT) }}>
       <Starfield />
       <TitleBar />
 
       <div className="ide-main">
-        <Explorer active={active} expanded={expanded} onOpen={open} onToggle={toggle} drawerOpen={drawerOpen} />
+        <Explorer active={active} expanded={expanded} onOpen={open} onToggle={toggle} onJump={jumpTo} drawerOpen={drawerOpen} />
         <SidebarResizer width={sidebarWidth} onResize={setSidebarWidth} />
         {drawerOpen && <div className="ide-backdrop" onClick={() => setDrawerOpen(false)} />}
 
@@ -92,7 +102,7 @@ const App = () => {
           <div className="ide-terminal">
             <div className="ide-terminal-header">TERMINAL</div>
             <div className="ide-terminal-body" onClick={focusShell}>
-              <ShellContext.Provider value={{ open }}>
+              <ShellContext.Provider value={{ open, jump, jumpTo }}>
                 {Page ? <Page /> : <ShellInput key={active} path={active} initial={AUTO_COMMANDS[active]} />}
               </ShellContext.Provider>
             </div>

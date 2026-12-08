@@ -16,6 +16,7 @@
 // `shell` holds UI actions from shellContext.js (e.g. shell.open('projects')).
 
 import ExtLink from '../ExtLink/ExtLink';
+import Cmd from './Cmd';
 import { projectsData } from '../../data/personal-data';
 import { SITE, NODES } from '../../data/site';
 import { tagSlug } from '../../services/tags';
@@ -89,7 +90,7 @@ addFiles(SITE);
 
 // What `ls` prints in a folder with nothing in it; each repeat gets a little more exasperated
 const EMPTY_LS = [
-  ['nothing to list. this folder is empty ¯\\_(ツ)_/¯', 'try: cd projects'],
+  ['nothing to list. this folder is empty ¯\\_(ツ)_/¯', <>try: <Cmd>cd projects</Cmd></>],
   ['still empty.'],
   ["i promise it's empty."],
   ['(╯°□°)╯︵ ┻━┻  there is nothing here'],
@@ -97,11 +98,12 @@ const EMPTY_LS = [
 ];
 let emptyLsCount = 0;
 
-// `ls` in any other folder: its files as clickable names, opening a tab or a link
+// `ls` in any other folder: its files as clickable names, opening a tab, a link, or a section of home
 const listFolder = (folder, shell) => [
   <div className="ls-grid">
-    {folder.children.map(({ id, label, page, href }) => (page ? (
-      <button key={id} type="button" className="term-link ls-file" onClick={() => shell.open(id)}>
+    {folder.children.map(({ id, label, page, href, section }) => (page || section ? (
+      <button key={id} type="button" className="term-link ls-file"
+        onClick={() => (section ? shell.jumpTo(section) : shell.open(id))}>
         {label}
       </button>
     ) : (
@@ -133,11 +135,17 @@ const listProjects = (args) => {
 export const COMMANDS = {
   HELP: {
     description: 'list available commands',
+    // Every command as a chip that runs it when clicked, its description lined up beside it
     run: () => {
       const width = Math.max(...Object.keys(COMMANDS).map((name) => name.length));
-      return Object.entries(COMMANDS).map(([name, { description = '', hidden }]) =>
-        hidden ? `${'*'.repeat(name.length).padEnd(width + 2)}???` : `${name.padEnd(width + 2)}${description}`
-      );
+      return [
+        ...Object.entries(COMMANDS).map(([name, { description = '', hidden }]) => (hidden ? (
+          <span>{`${'*'.repeat(name.length).padEnd(width + 2)}???`}</span>
+        ) : (
+          <span><Cmd>{name.toLowerCase()}</Cmd>{' '.repeat(width + 2 - name.length)}{description}</span>
+        ))),
+        <span className="term-comment">(click a command to run it, or type it)</span>,
+      ];
     },
   },
 
@@ -192,7 +200,7 @@ export const COMMANDS = {
     description: 'open my blog (asks first)',
     run: () =>
       ask(`open ${new URL(BLOG_URL).host} in a new tab?`, ['y', 'n'], (choice) => {
-        if (choice === 'n') return ['ok, staying here. type BLOG if you change your mind'];
+        if (choice === 'n') return [<>ok, staying here. type <Cmd>blog</Cmd> if you change your mind</>];
         // Opened right away, while the answer still counts as a click/key press, so it isn't blocked
         openTab(BLOG_URL);
         return [<>opening {termLink(BLOG_URL)} ...</>];
@@ -255,7 +263,7 @@ export const COMMANDS = {
           owner ? 'rebecca' : 'guest',
           'that\'s everything I know about you.',
           '...for now 👀',
-          comment('(just a reminder: none of it was saved or sent anywhere. thanks for playing along! type whoami to start over)'),
+          comment(<>(just a reminder: none of it was saved or sent anywhere. thanks for playing along! type <Cmd>whoami</Cmd> to start over)</>),
         ];
       }
       return [
@@ -264,7 +272,7 @@ export const COMMANDS = {
         // The first fact each round comes with a reassurance, so nobody wonders if they're tracked
         ...(first ? [comment('(don\'t worry, this is just for fun! it\'s only what your browser already tells every website,'),
           comment(' worked out right here on your device. nothing is saved, sent, or tracked. promise ✦)')] : []),
-        comment('(type whoami again. I know more)'),
+        comment(<>(type <Cmd>whoami</Cmd> again. I know more)</>),
       ];
     },
   },
@@ -280,7 +288,7 @@ export const COMMANDS = {
         return ['ok, this browser is a guest again'];
       }
       setOwner(true);
-      return ['hi rebecca! I\'ll remember you on this browser. try: whoami', '(to undo: iamrebecca forget)'];
+      return [<>hi rebecca! I'll remember you on this browser. try: <Cmd>whoami</Cmd></>, '(to undo: iamrebecca forget)'];
     },
   },
 
@@ -292,7 +300,7 @@ export const COMMANDS = {
 
 // Printed when nothing matches
 export const fallback = (name) =>
-  fail(`Could not recognize command: ${name}. Type HELP for a list of allowed commands`);
+  fail(<>Could not recognize command: {name}. Type <Cmd>help</Cmd> for a list of allowed commands</>);
 
 // Finds the command for a line of input and runs it; returns { lines, error, ask? }
 export const runCommand = (input, shell) => {

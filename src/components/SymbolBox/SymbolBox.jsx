@@ -18,8 +18,8 @@ export const accentAt = (i) => BOX_ACCENTS[i % BOX_ACCENTS.length];
 // `title` is text (shown as a heading) or an element to render as given, e.g. a link with the
 // pbox-title class. `footer` (text or e.g. a link) is optional.
 // `accent` is the border color on hover (any CSS color); defaults to the theme accent.
-const SymbolBox = ({ title, footer, accent, className = '', children }) => (
-  <article className={`pbox ${className}`} style={accent ? { '--box-accent': accent } : undefined}>
+const SymbolBox = ({ id, title, footer, accent, className = '', children }) => (
+  <article id={id} className={`pbox ${className}`} style={accent ? { '--box-accent': accent } : undefined}>
     <div className="pbox-edge">
       <span aria-hidden="true">+--[</span>
       {typeof title === 'string' ? <h2 className="pbox-title">{title}</h2> : title}

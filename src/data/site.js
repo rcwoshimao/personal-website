@@ -8,10 +8,22 @@ import { tagSlug } from '../services/tags';
 //   label     the name shown in the explorer and on its tab
 //   page      it opens as a tab (pages are listed in App.jsx)
 //   href      a plain link instead, opened in a new browser tab
+//   section   a section of home instead: opens home and scrolls to it (the element with id home-<section>)
 //   children  makes it a folder
 export const SITE = {
   id: 'root', label: 'jiayingchen.dev', children: [
-    { id: 'home', label: 'home.exe', page: true },
+    {
+      // Home is busy, so its sections are listed under it, each a shortcut to that part of the page.
+      // Named as scripts: each one "prints" its part of home.
+      id: 'home', label: 'home/', page: true, children: [
+        ['whoami', 'whoami'],
+        ['featured', 'featured-projects'],
+        ['teaching', 'teaching-experience'],
+        ['github', 'github-contributions'],
+        ['stack', 'tech-stack'],
+        ['blog', 'recent-blog-posts'],
+      ].map(([section, name]) => ({ id: `home/${section}`, label: `${name}.sh`, section })),
+    },
     {
       id: 'projects', label: 'projects/', page: true,
       children: projectsData.map(({ name, link }) => ({

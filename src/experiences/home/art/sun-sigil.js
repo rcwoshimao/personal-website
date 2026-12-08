@@ -11,13 +11,9 @@
    one of the upper spikes, sways as it rises, cools and fades out, then starts again from another.
    Colors are the theme's yellows and oranges, with white. */
 import { palette, rng, KEYS, TAU, clamp } from './magic/kit.js';
+import { WHITE as WHITE_HEX, LEMON, GOLD as GOLD_HEX, PEACH as PEACH_HEX } from '../../../styles/colors';
 
-const COLORS = [
-  '#ffffff', // --text-bright
-  '#FFFF66', // --logo-15, yellow
-  '#FFCC66', // --logo-12, gold
-  '#FFCC99', // --logo-13, peach
-];
+const COLORS = [WHITE_HEX, LEMON, GOLD_HEX, PEACH_HEX];
 const [WHITE, YELLOW, GOLD, PEACH] = COLORS.map((_, i) => KEYS[i]);
 
 const RAMP = ' .:-=+*#%@';

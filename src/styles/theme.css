@@ -1,5 +1,7 @@
-/* The redesign's theme: every color and font lives here.
-   Palette based on redesign-references/Customed.terminal. */
+/* The redesign's theme: colors and fonts.
+   Palette based on redesign-references/Customed.terminal.
+   The colors the animated art shares (the logo palette, --text-bright, --terminal-text, --muted,
+   --prompt, --path, --ok) are defined once in colors.js, which sets them on .ide. */
 
 /* "Monospace" by George Williams (OFL), self-hosted; see src/assets/fonts/README.md */
 @font-face {
@@ -37,9 +39,8 @@
 
   /* Text */
   --text: #e6edf3;
-  --text-bright: #ffffff;
-  --muted: #9db8d9; /* dusty blue; solid, so the starfield can't show through it */
-  --terminal-text: #aeffeb;
+  /* --text-bright, --terminal-text and --muted (dusty blue; solid, so the starfield can't show
+     through it) come from colors.js */
 
   /* Accent and states */
   --accent: #30c1a4;
@@ -47,10 +48,7 @@
   --selected: rgba(48, 193, 164, 0.12);
   --selection: var(--path);
 
-  /* Shell */
-  --prompt: #e4b0ff;
-  --path: #cb84a7;
-  --ok: #3794ff;    /* command succeeded mark */
+  /* Shell: --prompt, --path and --ok (command succeeded mark) come from colors.js */
   --error: #e7c0c0; /* command failed mark */
 
   /* Text halo over the starfield: near-black layers, a tight one for crisp edges and wider ones to dim nearby stars */
@@ -70,23 +68,7 @@
   --heat-3: color-mix(in srgb, var(--accent) 80%, var(--bg));
   --heat-4: var(--accent);
 
-  /* Logo palette (from the RC logo); art/rcLogo.js refers to these by index */
-  --logo-0: #000000;
-  --logo-1: #00FFFF;  /* cyan */
-  --logo-2: #33FFFF;
-  --logo-3: #66CCCC;
-  --logo-4: #66CCFF;
-  --logo-5: #66FFCC;
-  --logo-6: #9999CC;
-  --logo-7: #99CC99;
-  --logo-8: #CCCCFF;
-  --logo-9: #FF00FF;
-  --logo-10: #FF66CC;
-  --logo-11: #FF9999;
-  --logo-12: #FFCC66;
-  --logo-13: #FFCC99; /* peach */
-  --logo-14: #FFCCFF;
-  --logo-15: #FFFF66;
+  /* Logo palette (from the RC logo): --logo-0 … --logo-15 come from colors.js */
 
   /* Named logo colors */
   --matcha: var(--logo-7);
